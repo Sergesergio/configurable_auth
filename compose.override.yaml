@@ -1,0 +1,24 @@
+# Development overrides: loaded automatically by `docker compose up`.
+services:
+  web:
+    command: python manage.py runserver 0.0.0.0:8000
+    volumes:
+      - .:/app
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8000}:8000"
+
+  worker:
+    volumes:
+      - .:/app
+
+  beat:
+    volumes:
+      - .:/app
+
+  postgres:
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
+
+  mailpit:
+    ports:
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
