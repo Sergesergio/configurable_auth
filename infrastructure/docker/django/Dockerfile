@@ -8,6 +8,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+RUN pip install --upgrade pip
+
 RUN groupadd --system --gid 1000 app \
     && useradd --system --uid 1000 --gid app --create-home app
 
