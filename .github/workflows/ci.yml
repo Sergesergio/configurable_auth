@@ -106,3 +106,10 @@ jobs:
             --target development \
             -f infrastructure/docker/django/Dockerfile \
             -t configurable-auth:ci .
+
+      - name: Build production image
+        run: |
+          docker build \
+            --target production \
+            -f infrastructure/docker/django/Dockerfile \
+            -t configurable-auth:ci-prod .
