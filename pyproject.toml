@@ -11,7 +11,7 @@ requires-python = ">=3.12,<3.13"
 
 dependencies = [
     "Django>=5.2,<5.3",
-    "djangorestframework>=3.16,<3.17",
+    "djangorestframework>=3.18.2,<3.19",
     "psycopg[binary]>=3.2,<4.0",
     "redis>=6.0,<7.0",
     "celery[redis]>=5.5,<6.0",
@@ -51,3 +51,6 @@ testpaths = ["tests", "apps"]
 
 [tool.bandit]
 exclude_dirs = ["tests"]
+
+[tool.ruff.lint.per-file-ignores]
+"config/settings/*.py" = ["F403", "F405"]
