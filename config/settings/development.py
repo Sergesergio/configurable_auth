@@ -15,3 +15,5 @@ EMAIL_USE_TLS = False
 EMAIL_USE_SSL = False
 
 SECURE_SSL_REDIRECT = False
+
+NOTIFICATIONS_SMS_SENDER = "apps.notifications.infrastructure.sms.ConsoleSmsSender"

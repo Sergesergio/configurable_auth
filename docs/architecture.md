@@ -41,3 +41,7 @@ under `apps/`. Enforced by `tests/test_architecture.py`.
   (application, kind, normalized value) by a database constraint. Emails are lowercased; phone
   numbers are stored as E.164 and must be entered in international format.
 - Module dependencies so far: identities -> accounts -> applications.
+- Notifications: `domain/ports.py` defines `EmailSender` and `SmsSender`; adapters live in
+  `infrastructure/`. The active adapter is chosen by `NOTIFICATIONS_EMAIL_SENDER` and
+  `NOTIFICATIONS_SMS_SENDER` settings, so switching provider is a settings change.
+  Email uses SMTP settings (Mailpit in development); SMS has no real provider yet.
