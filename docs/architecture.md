@@ -37,3 +37,7 @@ under `apps/`. Enforced by `tests/test_architecture.py`.
 - Services use the Django ORM directly; there is no repository layer. `infrastructure/` is for
   Redis, email, SMS and other external systems.
 - Generated migrations are excluded from Ruff.
+- Identities (email or phone) are rows in `identities.Identity`, unique per
+  (application, kind, normalized value) by a database constraint. Emails are lowercased; phone
+  numbers are stored as E.164 and must be entered in international format.
+- Module dependencies so far: identities -> accounts -> applications.
