@@ -31,3 +31,8 @@ def add_identity(*, account_id, kind: str, value: str) -> Identity:
                 f"{kind} identity already exists in this application."
             ) from exc
         raise
+
+
+def normalize_identity_value(kind: str, value: str) -> tuple[str, str]:
+    """Return (kind, normalized value); raises InvalidIdentityValue."""
+    return normalize(kind, value)
