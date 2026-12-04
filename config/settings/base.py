@@ -163,3 +163,10 @@ DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "no-reply@localhost")
 
 NOTIFICATIONS_EMAIL_SENDER = "apps.notifications.infrastructure.email.SmtpEmailSender"
 NOTIFICATIONS_SMS_SENDER = "apps.notifications.infrastructure.sms.NotConfiguredSmsSender"
+
+
+OTP_HMAC_KEY = os.environ.get("OTP_HMAC_KEY", "")
+OTP_LENGTH = 6
+OTP_TTL_SECONDS = 600
+OTP_MAX_ATTEMPTS = 5
+OTP_RESEND_COOLDOWN_SECONDS = 60
