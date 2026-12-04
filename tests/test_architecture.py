@@ -20,9 +20,7 @@ ALLOWED_LAYER_IMPORTS = {
 
 FORBIDDEN_PACKAGE_NAMES = {"common", "shared", "utils", "helpers", "core"}
 
-MODULES = sorted(
-    p.name for p in APPS_DIR.iterdir() if p.is_dir() and (p / "apps.py").is_file()
-)
+MODULES = sorted(p.name for p in APPS_DIR.iterdir() if p.is_dir() and (p / "apps.py").is_file())
 
 
 def python_files(module):
