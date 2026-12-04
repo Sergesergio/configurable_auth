@@ -1,0 +1,80 @@
+name: Deploy
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: GitHub Environment to deploy to (staging or production)
+        required: true
+        type: string
+      image_tag:
+        description: Image tag to deploy (for example sha-<commit>)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  deploy:
+    name: Deploy to ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    env:
+      IMAGE_TAG: ${{ inputs.image_tag }}
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+      DEPLOY_DOMAIN: ${{ vars.DEPLOY_DOMAIN }}
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Check configuration
+        run: |
+          for name in SSH_HOST SSH_USER DEPLOY_PATH DEPLOY_DOMAIN; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not set for this environment"
+              exit 1
+            fi
+          done
+
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$SSH_PRIVATE_KEY" ] || [ -z "$SSH_KNOWN_HOSTS" ]; then
+            echo "::error::SSH_PRIVATE_KEY and SSH_KNOWN_HOSTS must both be set"
+            exit 1
+          fi
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$HOME/.ssh/deploy_key"
+          chmod 600 "$HOME/.ssh/deploy_key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+
+      - name: Upload deployment files
+        run: |
+          opts=(-i "$HOME/.ssh/deploy_key" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes)
+          ssh "${opts[@]}" "$SSH_USER@$SSH_HOST" "mkdir -p '$DEPLOY_PATH/infrastructure/caddy'"
+          scp "${opts[@]}" compose.prod.yaml "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/compose.prod.yaml"
+          scp "${opts[@]}" infrastructure/caddy/Caddyfile "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/infrastructure/caddy/Caddyfile"
+
+      - name: Deploy
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_ACTOR: ${{ github.actor }}
+        run: |
+          opts=(-i "$HOME/.ssh/deploy_key" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes)
+          printf '%s' "$GH_TOKEN" | ssh "${opts[@]}" "$SSH_USER@$SSH_HOST" "docker login ghcr.io -u '$GH_ACTOR' --password-stdin"
+          ssh "${opts[@]}" "$SSH_USER@$SSH_HOST" "cd '$DEPLOY_PATH' && test -f .env && export IMAGE_TAG='$IMAGE_TAG' && docker compose -f compose.prod.yaml pull && docker compose -f compose.prod.yaml up -d --remove-orphans && docker compose -f compose.prod.yaml ps"
+
+      - name: Smoke test
+        run: |
+          curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors "https://${DEPLOY_DOMAIN}/health/"
