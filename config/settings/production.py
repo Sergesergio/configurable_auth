@@ -37,3 +37,9 @@ STORAGES = {
 
 if not OTP_HMAC_KEY:
     raise RuntimeError("OTP_HMAC_KEY must be configured.")
+
+if not API_KEY_HMAC_KEY:
+    raise RuntimeError("API_KEY_HMAC_KEY must be configured.")
+
+# Number of reverse proxies in front of the app (Caddy = 1).
+TRUSTED_PROXY_COUNT = int(os.environ.get("TRUSTED_PROXY_COUNT", "1"))

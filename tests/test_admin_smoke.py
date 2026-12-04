@@ -11,6 +11,8 @@ ADMIN_PAGES = [
     "admin:accounts_account_changelist",
     "admin:accounts_account_add",
     "admin:identities_identity_changelist",
+    "admin:applications_apikey_changelist",
+    "admin:applications_apikey_add",
 ]
 
 

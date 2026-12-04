@@ -49,3 +49,6 @@ On the server, in `DEPLOY_PATH`, redeploy an earlier image tag (see the package'
 - No automatic migrations: the custom user model (`AUTH_USER_MODEL`) must be settled before the first production migration.
 - No production email settings yet (added with the notifications module's email adapter).
 - No database backups yet; set up before storing real data.
+- Each server `.env` must define `OTP_HMAC_KEY` and `API_KEY_HMAC_KEY` (long random secrets that
+  stay stable: changing them invalidates outstanding codes and all API keys) and, behind Caddy,
+  `TRUSTED_PROXY_COUNT=1`.
