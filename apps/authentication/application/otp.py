@@ -7,6 +7,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.applications.public import get_active_application
+from apps.authentication.application.rate_limiting import enforce_otp_request_limits
 from apps.authentication.domain.codes import compute_hash, generate_code, hashes_match
 from apps.authentication.domain.exceptions import OtpCooldownActive, OtpInvalid
 from apps.authentication.domain.models import OtpChallenge
@@ -43,10 +44,13 @@ def _deliver(kind: str, value: str, code: str) -> None:
         send_sms(to=value, body=text)
 
 
-def issue_otp(*, application_id, kind: str, value: str, purpose) -> IssuedOtp:
+def issue_otp(*, application_id, kind: str, value: str, purpose, client_ip: str) -> IssuedOtp:
     purpose = OtpChallenge.Purpose(purpose)
     application = get_active_application(application_id)
     kind, value = normalize_identity_value(kind, value)
+    enforce_otp_request_limits(
+        application_id=application.id, kind=kind, value=value, client_ip=client_ip
+    )
     target = {
         "application_id": application.id,
         "kind": kind,

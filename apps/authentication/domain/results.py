@@ -15,3 +15,9 @@ class VerifiedOtp:
     kind: str
     value: str
     purpose: str
+
+
+@dataclass(frozen=True)
+class RateLimitResult:
+    allowed: bool
+    retry_after: int  # seconds until the window resets; 0 when allowed
