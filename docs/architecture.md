@@ -1,0 +1,31 @@
+# Architecture
+
+Modular monolith: one deployable Django application, organised as independent modules
+under `apps/`. Enforced by `tests/test_architecture.py`.
+
+## Module layout
+
+    apps/<module>/
+        api/             DRF views, serializers, URLs (no business logic)
+        application/     use cases and orchestration
+        domain/          business rules and Django models (domain/models.py)
+        infrastructure/  database access, Redis, SMTP/SMS adapters, external services
+        tests/
+        apps.py          Django AppConfig
+        public.py        the ONLY file other modules may import
+
+## Rules
+
+1. Layer imports inside a module: api -> application, domain; application -> domain,
+   infrastructure; infrastructure -> domain; domain -> nothing else.
+2. A module imports another module only through `apps.<other>.public`.
+3. No circular dependencies between modules.
+4. No generic shared package (`common`, `shared`, `utils`, `helpers`, `core`).
+5. External providers (email, SMS) are reached through adapters in `infrastructure/`.
+6. Cross-module operations and database transactions are explicit in `application/` code.
+
+## Notes
+
+- The `sessions` module has Django label `auth_sessions` to avoid clashing with
+  `django.contrib.sessions`.
+- Extracting a module later should only require replacing its `public.py` with a client.
