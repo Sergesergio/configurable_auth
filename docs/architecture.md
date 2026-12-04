@@ -45,3 +45,8 @@ under `apps/`. Enforced by `tests/test_architecture.py`.
   `infrastructure/`. The active adapter is chosen by `NOTIFICATIONS_EMAIL_SENDER` and
   `NOTIFICATIONS_SMS_SENDER` settings, so switching provider is a settings change.
   Email uses SMTP settings (Mailpit in development); SMS has no real provider yet.
+- Rate limiting (mandatory, Redis): `authentication/domain/ports.py` defines `RateLimiter`; the
+  fixed-window Redis adapter (`infrastructure/rate_limit.py`) sets the counter and its expiry in
+  one transaction. Keys are keyed HMACs so no email, phone or IP is stored in Redis. OTP requests
+  are limited per identity (per application) and per client IP; `issue_otp` requires `client_ip`.
+  If Redis is unreachable the limiter fails closed (`RateLimiterUnavailable`).

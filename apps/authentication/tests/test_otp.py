@@ -17,6 +17,7 @@ from apps.notifications.public import SmsProviderNotConfigured
 pytestmark = pytest.mark.django_db
 
 EMAIL = "ada@example.com"
+CLIENT_IP = "203.0.113.10"
 
 
 @pytest.fixture(autouse=True)
@@ -35,7 +36,13 @@ def code_from(text):
 
 
 def issue_email(application, value=EMAIL, purpose=OtpPurpose.LOGIN):
-    return issue_otp(application_id=application.id, kind="email", value=value, purpose=purpose)
+    return issue_otp(
+        application_id=application.id,
+        kind="email",
+        value=value,
+        purpose=purpose,
+        client_ip=CLIENT_IP,
+    )
 
 
 def verify_email(application, code, value=EMAIL, purpose=OtpPurpose.LOGIN):
@@ -137,6 +144,7 @@ def test_phone_codes_go_through_the_sms_adapter(application, settings):
         kind="phone",
         value="+1 650 253 2222",
         purpose=OtpPurpose.LOGIN,
+        client_ip=CLIENT_IP,
     )
     code = code_from(RecordingSmsSender.messages[-1].body)
 
@@ -162,6 +170,7 @@ def test_a_failed_delivery_closes_the_challenge(application, settings):
             kind="phone",
             value="+16502532222",
             purpose=OtpPurpose.LOGIN,
+            client_ip=CLIENT_IP,
         )
 
     assert OtpChallenge.objects.filter(closed_at__isnull=True).count() == 0
