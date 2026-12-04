@@ -1,4 +1,3 @@
-import math
 import uuid
 from datetime import timedelta
 
@@ -9,7 +8,7 @@ from django.utils import timezone
 from apps.applications.public import get_active_application
 from apps.authentication.application.rate_limiting import enforce_otp_request_limits
 from apps.authentication.domain.codes import compute_hash, generate_code, hashes_match
-from apps.authentication.domain.exceptions import OtpCooldownActive, OtpInvalid
+from apps.authentication.domain.exceptions import OtpInvalid
 from apps.authentication.domain.models import OtpChallenge
 from apps.authentication.domain.results import IssuedOtp, VerifiedOtp
 from apps.identities.public import normalize_identity_value
@@ -49,7 +48,11 @@ def issue_otp(*, application_id, kind: str, value: str, purpose, client_ip: str)
     application = get_active_application(application_id)
     kind, value = normalize_identity_value(kind, value)
     enforce_otp_request_limits(
-        application_id=application.id, kind=kind, value=value, client_ip=client_ip
+        application_id=application.id,
+        kind=kind,
+        value=value,
+        purpose=purpose.value,
+        client_ip=client_ip,
     )
     target = {
         "application_id": application.id,
@@ -58,20 +61,10 @@ def issue_otp(*, application_id, kind: str, value: str, purpose, client_ip: str)
         "purpose": purpose.value,
     }
     now = timezone.now()
-    cooldown = timedelta(seconds=settings.OTP_RESEND_COOLDOWN_SECONDS)
     code = generate_code(settings.OTP_LENGTH)
     challenge_id = uuid.uuid4()
 
     with transaction.atomic():
-        recent = (
-            OtpChallenge.objects.select_for_update()
-            .filter(**target, created_at__gt=now - cooldown)
-            .order_by("-created_at")
-            .first()
-        )
-        if recent is not None:
-            wait = (recent.created_at + cooldown - now).total_seconds()
-            raise OtpCooldownActive(max(1, math.ceil(wait)))
         OtpChallenge.objects.filter(**target, closed_at__isnull=True).update(closed_at=now)
         challenge = OtpChallenge.objects.create(
             id=challenge_id,
