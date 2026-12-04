@@ -29,3 +29,11 @@ under `apps/`. Enforced by `tests/test_architecture.py`.
 - The `sessions` module has Django label `auth_sessions` to avoid clashing with
   `django.contrib.sessions`.
 - Extracting a module later should only require replacing its `public.py` with a client.
+- Django discovers models through `apps/<module>/models.py`, which only re-exports the models
+  defined in `domain/models.py`.
+- Django Admin users live in the `operators` module (`operators.Operator` is
+  `AUTH_USER_MODEL`). End users are `accounts.Account` rows scoped to an `applications.Application`
+  and hold no credentials.
+- Services use the Django ORM directly; there is no repository layer. `infrastructure/` is for
+  Redis, email, SMS and other external systems.
+- Generated migrations are excluded from Ruff.

@@ -27,6 +27,7 @@ INSTALLED_APPS = [
     "apps.authorization",
     "apps.notifications",
     "apps.audit",
+    "apps.operators",
 ]
 
 MIDDLEWARE = [
@@ -146,3 +147,5 @@ LOGGING = {
         },
     },
 }
+
+AUTH_USER_MODEL = "operators.Operator"

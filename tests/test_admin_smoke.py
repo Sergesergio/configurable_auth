@@ -1,0 +1,18 @@
+import pytest
+from django.urls import reverse
+
+pytestmark = pytest.mark.django_db
+
+ADMIN_PAGES = [
+    "admin:operators_operator_changelist",
+    "admin:operators_operator_add",
+    "admin:applications_application_changelist",
+    "admin:applications_application_add",
+    "admin:accounts_account_changelist",
+    "admin:accounts_account_add",
+]
+
+
+@pytest.mark.parametrize("url_name", ADMIN_PAGES)
+def test_admin_page_renders(admin_client, url_name):
+    assert admin_client.get(reverse(url_name)).status_code == 200
