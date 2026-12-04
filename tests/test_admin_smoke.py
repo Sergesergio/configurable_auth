@@ -10,6 +10,7 @@ ADMIN_PAGES = [
     "admin:applications_application_add",
     "admin:accounts_account_changelist",
     "admin:accounts_account_add",
+    "admin:identities_identity_changelist",
 ]
 
 
