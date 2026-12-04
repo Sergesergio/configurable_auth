@@ -19,3 +19,5 @@ SECURE_SSL_REDIRECT = False
 NOTIFICATIONS_SMS_SENDER = "apps.notifications.infrastructure.sms.ConsoleSmsSender"
 
 OTP_HMAC_KEY = OTP_HMAC_KEY or "dev-only-otp-key-not-a-secret"
+
+API_KEY_HMAC_KEY = API_KEY_HMAC_KEY or "dev-only-api-key-hmac-not-a-secret"

@@ -50,3 +50,12 @@ under `apps/`. Enforced by `tests/test_architecture.py`.
   one transaction. Keys are keyed HMACs so no email, phone or IP is stored in Redis. OTP requests
   are limited per identity (per application) and per client IP; `issue_otp` requires `client_ip`.
   If Redis is unreachable the limiter fails closed (`RateLimiterUnavailable`).
+- API keys (`applications.ApiKey`): `sk_...` secret keys for servers, `pk_...` publishable keys
+  that are safe to embed in browser and mobile apps and may only call end-user flows. Only an
+  HMAC hash (`API_KEY_HMAC_KEY`) is stored; the full key is shown once. DRF authenticates every
+  `/v1` request from `X-API-Key`; the authenticated application is `request.user`.
+- Client IP: behind a proxy the address is taken `TRUSTED_PROXY_COUNT` entries from the right of
+  `X-Forwarded-For`; only secret keys may declare an end-user IP (`X-End-User-IP`).
+- CORS is open (`*`) for `/v1/` because the API uses no cookies; protection comes from keys,
+  restricted publishable-key permissions and rate limits.
+- Access tokens (to come) are signed JWTs valid for 10 minutes; refresh tokens rotate.
