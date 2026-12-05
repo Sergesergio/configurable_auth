@@ -1,3 +1,5 @@
+import base64
+import json
 import os
 from pathlib import Path
 
@@ -187,3 +189,13 @@ OTP_APP_WINDOW_SECONDS = 3600
 API_KEY_HMAC_KEY = os.environ.get("API_KEY_HMAC_KEY", "")
 TRUSTED_PROXY_COUNT = int(os.environ.get("TRUSTED_PROXY_COUNT", "0"))
 MESSAGE_STORAGE = "django.contrib.messages.storage.session.SessionStorage"
+
+# JWT signing (ES256). The private key is a base64-encoded PEM; create one with
+# `python manage.py generate_jwt_key`.
+_jwt_key_b64 = os.environ.get("JWT_PRIVATE_KEY_B64", "")
+JWT_PRIVATE_KEY_PEM = base64.b64decode(_jwt_key_b64).decode() if _jwt_key_b64 else ""
+JWT_KEY_ID = os.environ.get("JWT_KEY_ID", "key-1")
+JWT_ISSUER = os.environ.get("JWT_ISSUER", "configurable-auth")
+JWT_ACCESS_TTL_SECONDS = 600
+# Public JWKs of retired signing keys, published until the tokens they signed have expired.
+JWT_RETIRED_PUBLIC_JWKS = json.loads(os.environ.get("JWT_RETIRED_PUBLIC_JWKS", "[]"))
