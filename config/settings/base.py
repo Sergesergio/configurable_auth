@@ -199,3 +199,9 @@ JWT_ISSUER = os.environ.get("JWT_ISSUER", "configurable-auth")
 JWT_ACCESS_TTL_SECONDS = 600
 # Public JWKs of retired signing keys, published until the tokens they signed have expired.
 JWT_RETIRED_PUBLIC_JWKS = json.loads(os.environ.get("JWT_RETIRED_PUBLIC_JWKS", "[]"))
+
+
+# Refresh tokens: opaque, valid for 30 days, rotated on every use.
+REFRESH_TOKEN_TTL_SECONDS = 30 * 24 * 3600
+REFRESH_IP_LIMIT = 600  # refresh and sign-out calls per client IP per window
+REFRESH_IP_WINDOW_SECONDS = 3600

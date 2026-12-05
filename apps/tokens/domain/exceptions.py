@@ -4,3 +4,7 @@ class InvalidAccessToken(Exception):
 
 class SigningKeyNotConfigured(Exception):
     """No usable signing key is configured."""
+
+
+class InvalidRefreshToken(Exception):
+    """The refresh token is unknown, expired, already used, revoked, or for another application."""

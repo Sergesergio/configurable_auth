@@ -64,3 +64,8 @@ under `apps/`. Enforced by `tests/test_architecture.py`.
   first, on every path. A Celery task then decides whether to send (a new identity for registration,
   an existing one for login); the code itself is generated in the worker and never travels in task
   arguments.
+- Refresh tokens (`tokens` module): opaque `rt_...` values with 256 bits of randomness, stored only as
+  a SHA-256 hash, valid for 30 days and usable exactly once. Every refresh rotates the token inside one
+  transaction. Presenting an already-used token revokes the whole session (reuse detection).
+  `POST /v1/token/refresh` and `POST /v1/logout` live in the `authentication` module, which applies the
+  per-IP rate limit and the application check (a token only works with its own application's API key).

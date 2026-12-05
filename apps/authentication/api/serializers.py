@@ -8,3 +8,15 @@ class RequestOtpSerializer(serializers.Serializer):
 
 class AcceptedSerializer(serializers.Serializer):
     detail = serializers.CharField()
+
+
+class RefreshRequestSerializer(serializers.Serializer):
+    refresh_token = serializers.CharField(max_length=200)
+
+
+class TokenPairSerializer(serializers.Serializer):
+    token_type = serializers.CharField()
+    access_token = serializers.CharField()
+    access_token_expires_at = serializers.DateTimeField()
+    refresh_token = serializers.CharField()
+    refresh_token_expires_at = serializers.DateTimeField()
