@@ -47,7 +47,7 @@ RUN mkdir -p /app/staticfiles && chown app:app /app/staticfiles
 
 USER app
 
-RUN DJANGO_SECRET_KEY=build-only DJANGO_ALLOWED_HOSTS=build-only OTP_HMAC_KEY=build-only API_KEY_HMAC_KEY=build-only \
+RUN DJANGO_SECRET_KEY=build-only DJANGO_ALLOWED_HOSTS=build-only OTP_HMAC_KEY=build-only API_KEY_HMAC_KEY=build-only JWT_PRIVATE_KEY_B64=YnVpbGQtb25seQ== \
     python manage.py collectstatic --noinput
 
 EXPOSE 8000

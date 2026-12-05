@@ -13,6 +13,7 @@ ADMIN_PAGES = [
     "admin:identities_identity_changelist",
     "admin:applications_apikey_changelist",
     "admin:applications_apikey_add",
+    "admin:auth_sessions_session_changelist",
 ]
 
 

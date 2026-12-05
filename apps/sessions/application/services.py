@@ -1,0 +1,37 @@
+from django.core.exceptions import ValidationError
+from django.utils import timezone
+
+from apps.accounts.public import get_account
+from apps.sessions.domain.exceptions import SessionNotActive
+from apps.sessions.domain.models import Session
+
+
+def create_session(*, account_id, user_agent: str = "") -> Session:
+    account = get_account(account_id)
+    return Session.objects.create(
+        application_id=account.application_id,
+        account_id=account.id,
+        user_agent=user_agent[:200],
+    )
+
+
+def get_active_session(session_id) -> Session:
+    try:
+        return Session.objects.get(pk=session_id, revoked_at__isnull=True)
+    except (Session.DoesNotExist, ValidationError) as exc:
+        raise SessionNotActive(str(session_id)) from exc
+
+
+def revoke_session(session_id, reason=Session.RevokeReason.LOGOUT) -> None:
+    """End a session. The first revocation wins; later calls change nothing."""
+    Session.objects.filter(pk=session_id, revoked_at__isnull=True).update(
+        revoked_at=timezone.now(), revoked_reason=reason
+    )
+
+
+def list_active_sessions(account_id) -> list[Session]:
+    return list(
+        Session.objects.filter(account_id=account_id, revoked_at__isnull=True).order_by(
+            "-created_at"
+        )
+    )

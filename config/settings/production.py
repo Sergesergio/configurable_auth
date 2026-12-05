@@ -43,3 +43,6 @@ if not API_KEY_HMAC_KEY:
 
 # Number of reverse proxies in front of the app (Caddy = 1).
 TRUSTED_PROXY_COUNT = int(os.environ.get("TRUSTED_PROXY_COUNT", "1"))
+
+if not JWT_PRIVATE_KEY_PEM:
+    raise RuntimeError("JWT_PRIVATE_KEY_B64 must be configured.")
