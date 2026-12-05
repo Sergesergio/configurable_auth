@@ -31,3 +31,8 @@ def forged_payload(settings) -> dict:
         "iat": now,
         "exp": now + 600,
     }
+
+
+def make_account():
+    application = register_application(name="Shop", slug="shop")
+    return create_account(application_id=application.id)

@@ -46,3 +46,14 @@ def enforce_otp_request_limits(
     )
     if not result.allowed:
         raise RateLimited(result.retry_after)
+
+
+def enforce_refresh_limit(*, client_ip: str) -> None:
+    """Limit token refresh and sign-out calls per client IP."""
+    if not client_ip:
+        raise ValueError("client_ip is required: token requests are always rate limited.")
+    limiter = import_string(settings.RATE_LIMITER)()
+    key = rate_limit_key(secret=settings.OTP_HMAC_KEY, scope="refresh-ip", parts=(client_ip,))
+    result = limiter.hit(key, settings.REFRESH_IP_LIMIT, settings.REFRESH_IP_WINDOW_SECONDS)
+    if not result.allowed:
+        raise RateLimited(result.retry_after)
