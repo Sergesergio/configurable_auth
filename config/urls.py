@@ -21,4 +21,5 @@ urlpatterns = [
         name="api-docs",
     ),
     path("v1/", include("apps.applications.api.urls")),
+    path("v1/", include("apps.authentication.api.urls")),
 ]

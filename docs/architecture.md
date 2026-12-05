@@ -59,3 +59,8 @@ under `apps/`. Enforced by `tests/test_architecture.py`.
 - CORS is open (`*`) for `/v1/` because the API uses no cookies; protection comes from keys,
   restricted publishable-key permissions and rate limits.
 - Access tokens (to come) are signed JWTs valid for 10 minutes; refresh tokens rotate.
+- Code requests: `POST /v1/registration/otp` and `POST /v1/login/otp` answer an identical 202 whether
+  or not the identity exists. IP, identity, per-application and resend-cooldown limits are enforced
+  first, on every path. A Celery task then decides whether to send (a new identity for registration,
+  an existing one for login); the code itself is generated in the worker and never travels in task
+  arguments.
