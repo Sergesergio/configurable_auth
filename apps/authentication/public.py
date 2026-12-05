@@ -4,6 +4,7 @@ Other modules may import only from this file.
 """
 
 from apps.authentication.application.otp import issue_otp, verify_otp
+from apps.authentication.application.otp_request import request_otp
 from apps.authentication.domain.exceptions import (
     OtpCooldownActive,
     OtpInvalid,
@@ -21,5 +22,6 @@ __all__ = [
     "RateLimited",
     "RateLimiterUnavailable",
     "issue_otp",
+    "request_otp",
     "verify_otp",
 ]

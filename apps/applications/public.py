@@ -3,6 +3,7 @@
 Other modules may import only from this file.
 """
 
+from apps.applications.api.client_ip import get_client_ip
 from apps.applications.application.api_keys import (
     AuthenticatedKey,
     CreatedApiKey,
@@ -25,6 +26,7 @@ __all__ = [
     "authenticate_api_key",
     "create_api_key",
     "get_active_application",
+    "get_client_ip",
     "register_application",
     "revoke_api_key",
 ]

@@ -54,6 +54,11 @@ def issue_otp(*, application_id, kind: str, value: str, purpose, client_ip: str)
         purpose=purpose.value,
         client_ip=client_ip,
     )
+    return create_and_send_otp(application=application, kind=kind, value=value, purpose=purpose)
+
+
+def create_and_send_otp(*, application, kind: str, value: str, purpose) -> IssuedOtp:
+    """Create a code for a normalized target and deliver it. Applies no rate limits."""
     target = {
         "application_id": application.id,
         "kind": kind,
