@@ -3,7 +3,7 @@ import hmac
 import secrets
 
 # Key type tags, not credentials.
-KIND_TAGS = {"publishable": "pk", "secret": "sk"}
+KIND_TAGS = {"publishable": "pk", "secret": "sk"}  # nosec B105
 TAG_KINDS = {tag: kind for kind, tag in KIND_TAGS.items()}
 PREFIX_BYTES = 6  # 12 hex characters, public identifier of a key
 SECRET_BYTES = 24  # 48 hex characters, 192 bits of randomness
