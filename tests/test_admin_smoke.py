@@ -15,6 +15,9 @@ ADMIN_PAGES = [
     "admin:applications_apikey_add",
     "admin:auth_sessions_session_changelist",
     "admin:audit_auditevent_changelist",
+    "admin:authorization_role_changelist",
+    "admin:authorization_role_add",
+    "admin:authorization_roleassignment_changelist",
 ]
 
 

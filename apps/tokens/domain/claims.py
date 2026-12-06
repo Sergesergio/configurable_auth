@@ -10,3 +10,5 @@ class AccessClaims:
     token_id: str
     issued_at: datetime
     expires_at: datetime
+    roles: tuple[str, ...] = ()
+    permissions: tuple[str, ...] = ()

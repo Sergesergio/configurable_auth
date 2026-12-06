@@ -43,6 +43,8 @@ class MeSerializer(serializers.Serializer):
     application_id = serializers.UUIDField()
     session_id = serializers.UUIDField()
     identities = IdentitySerializer(many=True)
+    roles = serializers.ListField(child=serializers.CharField())
+    permissions = serializers.ListField(child=serializers.CharField())
 
 
 class SessionSerializer(serializers.Serializer):

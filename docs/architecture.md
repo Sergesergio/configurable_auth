@@ -94,3 +94,13 @@ under `apps/`. Enforced by `tests/test_architecture.py`.
   retention job (`AUDIT_RETENTION_DAYS`, 90 by default). `audit` depends on no other module.
 - Housekeeping (Celery Beat, see `CELERY_BEAT_SCHEDULE`): expired one-time codes (1 day after expiry),
   expired refresh tokens (7 days after expiry) and old audit events are deleted in batches.
+- Roles and permissions (`authorization` module): a `Role` belongs to one application and holds a list of
+  permission codes (lowercase, for example `posts.write`); a `RoleAssignment` gives an account a role, and
+  the account and role must be in the same application. An account's permissions are the union of its
+  roles' permissions. Access tokens carry `roles` and `permissions` claims, and `GET /v1/me` shows them, so
+  integrators can decide offline; a change reaches new tokens at once and existing ones within 10 minutes
+  (the next refresh). Integrators manage roles with a SECRET API key only (`GET /v1/roles`,
+  `PUT`/`DELETE /v1/roles/{name}`, `GET`/`PUT /v1/accounts/{id}/roles`); publishable keys get 403.
+  Operators can also edit roles in Django Admin. Every change is audited.
+- What a publishable key may call: request and verify codes, refresh and sign out. Everything that manages
+  data (roles today) needs a secret key; account endpoints need the user's bearer token.
