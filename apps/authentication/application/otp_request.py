@@ -1,6 +1,7 @@
 import logging
 
 from apps.applications.public import ApplicationNotFound, get_active_application
+from apps.audit.public import AuditEvents, record_event
 from apps.authentication.application.otp import DELIVERY_ERRORS, create_and_send_otp
 from apps.authentication.application.rate_limiting import enforce_otp_request_limits
 from apps.authentication.domain.models import OtpChallenge
@@ -37,6 +38,14 @@ def request_otp(*, application_id, kind: str, value: str, purpose, client_ip: st
         value=value,
         purpose=purpose.value,
         client_ip=client_ip,
+    )
+    record_event(
+        AuditEvents.OTP_REQUESTED,
+        application_id=application.id,
+        target_kind=kind,
+        target_value=value,
+        ip_address=client_ip,
+        metadata={"purpose": purpose.value},
     )
     from apps.authentication.tasks import deliver_requested_otp_task
 

@@ -2,6 +2,7 @@ from django.conf import settings
 from django.contrib import admin, messages
 
 from apps.applications.domain.models import ApiKey, Application
+from apps.audit.public import AuditEvents, record_event
 
 
 @admin.register(Application)
@@ -40,11 +41,25 @@ class ApiKeyAdmin(admin.ModelAdmin):
         return ("application", "kind", "prefix", "created_at")
 
     def save_model(self, request, obj, form, change):
+        actor = f"operator:{request.user.pk}"
         if change:
             super().save_model(request, obj, form, change)
+            if "revoked_at" in form.changed_data and obj.revoked_at is not None:
+                record_event(
+                    AuditEvents.API_KEY_REVOKED,
+                    actor=actor,
+                    application_id=obj.application_id,
+                    metadata={"key_prefix": obj.prefix},
+                )
             return
         raw = obj.assign_new_secret(settings.API_KEY_HMAC_KEY)
         super().save_model(request, obj, form, change)
+        record_event(
+            AuditEvents.API_KEY_CREATED,
+            actor=actor,
+            application_id=obj.application_id,
+            metadata={"key_prefix": obj.prefix, "kind": obj.kind},
+        )
         messages.success(
             request,
             f"API key for {obj.name}. Copy it now, it is shown only once: {raw}",

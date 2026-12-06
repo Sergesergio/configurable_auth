@@ -2,6 +2,7 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 
 from apps.accounts.public import get_account
+from apps.audit.public import AuditEvents, record_event
 from apps.sessions.domain.exceptions import SessionNotActive
 from apps.sessions.domain.models import Session
 
@@ -22,10 +23,21 @@ def get_active_session(session_id) -> Session:
         raise SessionNotActive(str(session_id)) from exc
 
 
-def revoke_session(session_id, reason=Session.RevokeReason.LOGOUT) -> None:
-    """End a session. The first revocation wins; later calls change nothing."""
-    Session.objects.filter(pk=session_id, revoked_at__isnull=True).update(
+def revoke_session(session_id, reason=Session.RevokeReason.LOGOUT, actor: str = "") -> None:
+    """End a session and record it. The first revocation wins; later calls change nothing."""
+    updated = Session.objects.filter(pk=session_id, revoked_at__isnull=True).update(
         revoked_at=timezone.now(), revoked_reason=reason
+    )
+    if not updated:
+        return
+    session = Session.objects.get(pk=session_id)
+    record_event(
+        AuditEvents.SESSION_REVOKED,
+        actor=actor or "system",
+        application_id=session.application_id,
+        account_id=session.account_id,
+        session_id=session.id,
+        metadata={"reason": str(reason)},
     )
 
 

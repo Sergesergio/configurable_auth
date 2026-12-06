@@ -210,3 +210,22 @@ REFRESH_IP_WINDOW_SECONDS = 3600
 # Code verification (registration and login): attempts per client IP per window.
 VERIFY_IP_LIMIT = 300
 VERIFY_IP_WINDOW_SECONDS = 3600
+
+# Housekeeping: how long to keep things, and when the clean-up jobs run.
+AUDIT_RETENTION_DAYS = 90
+OTP_PURGE_AFTER_DAYS = 1
+REFRESH_PURGE_AFTER_DAYS = 7
+CELERY_BEAT_SCHEDULE = {
+    "purge-expired-otp-challenges": {
+        "task": "authentication.purge_expired_otp_challenges",
+        "schedule": 6 * 3600.0,
+    },
+    "purge-expired-refresh-tokens": {
+        "task": "tokens.purge_expired_refresh_tokens",
+        "schedule": 6 * 3600.0,
+    },
+    "purge-old-audit-events": {
+        "task": "audit.purge_old_events",
+        "schedule": 24 * 3600.0,
+    },
+}

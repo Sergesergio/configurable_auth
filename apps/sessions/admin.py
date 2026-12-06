@@ -22,4 +22,8 @@ class SessionAdmin(admin.ModelAdmin):
     @admin.action(description="Revoke selected sessions")
     def revoke_selected(self, request, queryset):
         for session in queryset:
-            revoke_session(session.id, reason=Session.RevokeReason.ADMIN)
+            revoke_session(
+                session.id,
+                reason=Session.RevokeReason.ADMIN,
+                actor=f"operator:{request.user.pk}",
+            )
