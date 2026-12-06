@@ -57,3 +57,14 @@ def enforce_refresh_limit(*, client_ip: str) -> None:
     result = limiter.hit(key, settings.REFRESH_IP_LIMIT, settings.REFRESH_IP_WINDOW_SECONDS)
     if not result.allowed:
         raise RateLimited(result.retry_after)
+
+
+def enforce_verify_limit(*, client_ip: str) -> None:
+    """Limit code verification attempts per client IP (each code also has its own attempt cap)."""
+    if not client_ip:
+        raise ValueError("client_ip is required: verification is always rate limited.")
+    limiter = import_string(settings.RATE_LIMITER)()
+    key = rate_limit_key(secret=settings.OTP_HMAC_KEY, scope="verify-ip", parts=(client_ip,))
+    result = limiter.hit(key, settings.VERIFY_IP_LIMIT, settings.VERIFY_IP_WINDOW_SECONDS)
+    if not result.allowed:
+        raise RateLimited(result.retry_after)

@@ -205,3 +205,8 @@ JWT_RETIRED_PUBLIC_JWKS = json.loads(os.environ.get("JWT_RETIRED_PUBLIC_JWKS", "
 REFRESH_TOKEN_TTL_SECONDS = 30 * 24 * 3600
 REFRESH_IP_LIMIT = 600  # refresh and sign-out calls per client IP per window
 REFRESH_IP_WINDOW_SECONDS = 3600
+
+
+# Code verification (registration and login): attempts per client IP per window.
+VERIFY_IP_LIMIT = 300
+VERIFY_IP_WINDOW_SECONDS = 3600

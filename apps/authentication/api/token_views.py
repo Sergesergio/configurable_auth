@@ -57,7 +57,7 @@ class RefreshView(APIView):
         except RateLimiterUnavailable:
             return unavailable()
         data = {
-            "token_type": "Bearer",  # nosec B105 - OAuth token type label
+            "token_type": "Bearer",  # nosec B105
             "access_token": pair.access_token,
             "access_token_expires_at": pair.access_expires_at,
             "refresh_token": pair.refresh_token,
