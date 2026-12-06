@@ -61,3 +61,21 @@ def complete_login(
         raise OtpInvalid()
     tokens = start_session_tokens(account_id=account_id, user_agent=user_agent)
     return SignedIn(account_id=str(account_id), tokens=tokens)
+
+
+def complete_link_identity(
+    *, application_id, account_id, kind: str, value: str, code: str, client_ip: str
+):
+    """Check a link code, then attach the verified identity to the signed-in account."""
+    enforce_verify_limit(client_ip=client_ip)
+    verified = verify_otp(
+        application_id=application_id,
+        kind=kind,
+        value=value,
+        purpose=OtpChallenge.Purpose.LINK_IDENTITY,
+        code=code,
+    )
+    with transaction.atomic():
+        return add_verified_identity(
+            account_id=account_id, kind=verified.kind, value=verified.value
+        )

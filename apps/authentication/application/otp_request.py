@@ -8,7 +8,13 @@ from apps.identities.public import identity_exists, normalize_identity_value
 
 logger = logging.getLogger(__name__)
 
-REQUESTABLE_PURPOSES = (OtpChallenge.Purpose.REGISTRATION, OtpChallenge.Purpose.LOGIN)
+REQUESTABLE_PURPOSES = (
+    OtpChallenge.Purpose.REGISTRATION,
+    OtpChallenge.Purpose.LOGIN,
+    OtpChallenge.Purpose.LINK_IDENTITY,
+)
+# These purposes add a NEW identity, so a code is only worth sending if it does not exist yet.
+NEW_IDENTITY_PURPOSES = (OtpChallenge.Purpose.REGISTRATION, OtpChallenge.Purpose.LINK_IDENTITY)
 
 
 def request_otp(*, application_id, kind: str, value: str, purpose, client_ip: str) -> None:
@@ -19,7 +25,10 @@ def request_otp(*, application_id, kind: str, value: str, purpose, client_ip: st
     """
     purpose = OtpChallenge.Purpose(purpose)
     if purpose not in REQUESTABLE_PURPOSES:
-        raise ValueError("Only registration and login codes can be requested this way.")
+        raise ValueError(
+            "Only registration and login codes can be requested this way, "
+            "plus link-identity codes for signed-in users."
+        )
     application = get_active_application(application_id)
     kind, value = normalize_identity_value(kind, value)
     enforce_otp_request_limits(
@@ -35,14 +44,14 @@ def request_otp(*, application_id, kind: str, value: str, purpose, client_ip: st
 
 
 def deliver_requested_otp(*, application_id, kind: str, value: str, purpose: str) -> None:
-    """Send a code only if it makes sense: new identity to register, existing one to log in."""
+    """Send a code only if it makes sense: a new identity to add, an existing one to log in."""
     purpose = OtpChallenge.Purpose(purpose)
     try:
         application = get_active_application(application_id)
     except ApplicationNotFound:
         return
     exists = identity_exists(application_id=application.id, kind=kind, value=value)
-    if (purpose == OtpChallenge.Purpose.REGISTRATION and exists) or (
+    if (purpose in NEW_IDENTITY_PURPOSES and exists) or (
         purpose == OtpChallenge.Purpose.LOGIN and not exists
     ):
         return

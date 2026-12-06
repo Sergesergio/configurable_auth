@@ -30,3 +30,27 @@ class VerifyOtpSerializer(serializers.Serializer):
 
 class AuthSuccessSerializer(TokenPairSerializer):
     account_id = serializers.UUIDField()
+
+
+class IdentitySerializer(serializers.Serializer):
+    kind = serializers.CharField()
+    value = serializers.CharField()
+    verified_at = serializers.DateTimeField(allow_null=True)
+
+
+class MeSerializer(serializers.Serializer):
+    account_id = serializers.UUIDField()
+    application_id = serializers.UUIDField()
+    session_id = serializers.UUIDField()
+    identities = IdentitySerializer(many=True)
+
+
+class SessionSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    created_at = serializers.DateTimeField()
+    user_agent = serializers.CharField(allow_blank=True)
+    current = serializers.BooleanField()
+
+
+class SessionListSerializer(serializers.Serializer):
+    sessions = SessionSerializer(many=True)
