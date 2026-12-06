@@ -20,3 +20,13 @@ class TokenPairSerializer(serializers.Serializer):
     access_token_expires_at = serializers.DateTimeField()
     refresh_token = serializers.CharField()
     refresh_token_expires_at = serializers.DateTimeField()
+
+
+class VerifyOtpSerializer(serializers.Serializer):
+    kind = serializers.ChoiceField(choices=["email", "phone"])
+    value = serializers.CharField(max_length=320)
+    code = serializers.CharField(max_length=12)
+
+
+class AuthSuccessSerializer(TokenPairSerializer):
+    account_id = serializers.UUIDField()

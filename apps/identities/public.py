@@ -8,6 +8,7 @@ from apps.identities.application.services import (
     identity_exists,
     normalize_identity_value,
 )
+from apps.identities.application.verification import add_verified_identity, find_account_id
 from apps.identities.domain.exceptions import IdentityAlreadyExists, InvalidIdentityValue
 from apps.identities.domain.models import Identity
 
@@ -18,6 +19,8 @@ __all__ = [
     "IdentityKind",
     "InvalidIdentityValue",
     "add_identity",
+    "add_verified_identity",
+    "find_account_id",
     "identity_exists",
     "normalize_identity_value",
 ]

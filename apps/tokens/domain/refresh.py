@@ -1,7 +1,7 @@
 import hashlib
 import secrets
 
-TOKEN_PREFIX = "rt_"  # nosec B105 - public token prefix, not a credential
+TOKEN_PREFIX = "rt_"  # nosec B105
 
 
 def generate_refresh_token() -> str:

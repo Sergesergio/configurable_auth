@@ -69,3 +69,9 @@ under `apps/`. Enforced by `tests/test_architecture.py`.
   transaction. Presenting an already-used token revokes the whole session (reuse detection).
   `POST /v1/token/refresh` and `POST /v1/logout` live in the `authentication` module, which applies the
   per-IP rate limit and the application check (a token only works with its own application's API key).
+- Verify endpoints (`authentication` module): `POST /v1/registration/verify` checks the code, then creates
+  the account, its verified identity and a session in one transaction and returns tokens (201, or 409 if the
+  identity was registered in the meantime). `POST /v1/login/verify` checks the code and opens a session; it
+  never creates an account. The code is verified in its own transaction first so wrong guesses are always
+  counted. Every wrong, expired, used or wrong-purpose code gives the same 400. Verification is also
+  limited per client IP.
