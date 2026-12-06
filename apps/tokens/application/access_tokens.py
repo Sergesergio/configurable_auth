@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 from django.conf import settings
 from django.utils import timezone
 
+from apps.authorization.public import get_account_authorization
 from apps.sessions.public import SessionNotActive, get_active_session
 from apps.tokens.domain.claims import AccessClaims
 from apps.tokens.domain.exceptions import InvalidAccessToken
@@ -12,8 +13,13 @@ from apps.tokens.infrastructure import jwt_codec
 
 
 def issue_access_token(*, session_id) -> IssuedAccessToken:
-    """Sign a short-lived access token for an active session."""
+    """Sign a short-lived access token for an active session.
+
+    The token carries the account's roles and permissions as they are right now; a change
+    reaches new tokens immediately and existing ones when they expire (10 minutes).
+    """
     session = get_active_session(session_id)
+    authorization = get_account_authorization(session.account_id)
     now = timezone.now()
     expires_at = now + timedelta(seconds=settings.JWT_ACCESS_TTL_SECONDS)
     payload = {
@@ -24,6 +30,8 @@ def issue_access_token(*, session_id) -> IssuedAccessToken:
         "jti": str(uuid.uuid4()),
         "iat": int(now.timestamp()),
         "exp": int(expires_at.timestamp()),
+        "roles": list(authorization.roles),
+        "permissions": list(authorization.permissions),
     }
     return IssuedAccessToken(token=jwt_codec.encode(payload), expires_at=expires_at)
 
@@ -39,6 +47,8 @@ def verify_access_token(token: str, *, application_id=None) -> AccessClaims:
         token_id=payload["jti"],
         issued_at=datetime.fromtimestamp(payload["iat"], tz=UTC),
         expires_at=datetime.fromtimestamp(payload["exp"], tz=UTC),
+        roles=tuple(payload.get("roles", ())),
+        permissions=tuple(payload.get("permissions", ())),
     )
 
 

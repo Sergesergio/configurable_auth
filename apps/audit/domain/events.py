@@ -12,3 +12,7 @@ class AuditEvents:
     REFRESH_REUSE_DETECTED = "refresh.reuse_detected"
     API_KEY_CREATED = "api_key.created"
     API_KEY_REVOKED = "api_key.revoked"
+    ROLE_DEFINED = "role.defined"
+    ROLE_DELETED = "role.deleted"
+    ROLE_ASSIGNED = "role.assigned"
+    ROLE_REVOKED = "role.revoked"

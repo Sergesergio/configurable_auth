@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 
+from apps.authorization.public import get_account_authorization
 from apps.identities.public import list_identities
 from apps.sessions.public import SessionRevokeReason, list_active_sessions, revoke_session
 
@@ -11,6 +12,8 @@ class Profile:
     application_id: str
     session_id: str
     identities: list
+    roles: tuple
+    permissions: tuple
 
 
 @dataclass(frozen=True)
@@ -22,11 +25,14 @@ class SessionInfo:
 
 
 def get_profile(*, account_id, application_id, session_id) -> Profile:
+    authorization = get_account_authorization(account_id)
     return Profile(
         account_id=str(account_id),
         application_id=str(application_id),
         session_id=str(session_id),
         identities=list_identities(account_id),
+        roles=authorization.roles,
+        permissions=authorization.permissions,
     )
 
 
