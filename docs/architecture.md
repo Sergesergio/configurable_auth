@@ -83,3 +83,14 @@ under `apps/`. Enforced by `tests/test_architecture.py`.
   verify step, which is safe because the caller just proved they own it). `GET /v1/sessions` lists the
   account's active sessions and `DELETE /v1/sessions/{id}` signs one out. CORS allows the Authorization
   header and DELETE for browsers.
+- Audit trail (`audit` module): an append-only `AuditEvent` table written through
+  `apps.audit.public.record_event`, which is best effort (it never raises and writes in its own
+  savepoint). Events: code requests, registration, login, identity linking, session revocation,
+  refresh-token reuse, and API key creation or revocation. Each row records who (`account:<id>`,
+  `operator:<id>` or `system`), the application, account and session, the client IP and a small flat
+  metadata dict. An email or phone number is never stored: only a keyed one-way fingerprint, so events about
+  the same address can still be correlated. Rate-limit rejections are deliberately not recorded, because an
+  attacker could otherwise fill the table. Rows are shown read-only in Django Admin and deleted only by the
+  retention job (`AUDIT_RETENTION_DAYS`, 90 by default). `audit` depends on no other module.
+- Housekeeping (Celery Beat, see `CELERY_BEAT_SCHEDULE`): expired one-time codes (1 day after expiry),
+  expired refresh tokens (7 days after expiry) and old audit events are deleted in batches.

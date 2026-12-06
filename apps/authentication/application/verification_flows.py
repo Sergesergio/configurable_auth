@@ -3,11 +3,18 @@ from dataclasses import dataclass
 from django.db import transaction
 
 from apps.accounts.public import create_account, get_account
+from apps.audit.public import AuditEvents, record_event
 from apps.authentication.application.otp import verify_otp
 from apps.authentication.application.rate_limiting import enforce_verify_limit
 from apps.authentication.domain.exceptions import OtpInvalid
 from apps.authentication.domain.models import OtpChallenge
-from apps.identities.public import add_verified_identity, find_account_id
+from apps.identities.public import (
+    IdentityAlreadyExists,
+    InvalidIdentityValue,
+    add_verified_identity,
+    find_account_id,
+    normalize_identity_value,
+)
 from apps.tokens.public import TokenPair, start_session_tokens
 
 ACTIVE_ACCOUNT = "active"
@@ -19,6 +26,31 @@ class SignedIn:
     tokens: TokenPair
 
 
+def _normalized(kind: str, value: str) -> tuple[str, str]:
+    try:
+        return normalize_identity_value(kind, value)
+    except InvalidIdentityValue:
+        return kind, value
+
+
+def _record_failure(
+    event, reason, *, application_id, kind, value, client_ip, account_id=None
+) -> None:
+    """Audit a failed attempt. The email or phone is fingerprinted, never stored."""
+    kind, value = _normalized(kind, value)
+    record_event(
+        event,
+        outcome="failure",
+        actor=f"account:{account_id}" if account_id else "",
+        application_id=application_id,
+        account_id=account_id,
+        target_kind=kind,
+        target_value=value,
+        ip_address=client_ip,
+        metadata={"reason": reason},
+    )
+
+
 def complete_registration(
     *, application_id, kind: str, value: str, code: str, client_ip: str, user_agent: str = ""
 ) -> SignedIn:
@@ -28,17 +60,41 @@ def complete_registration(
     counted. Everything created afterwards happens in a single transaction.
     """
     enforce_verify_limit(client_ip=client_ip)
-    verified = verify_otp(
+    failure = {
+        "application_id": application_id,
+        "kind": kind,
+        "value": value,
+        "client_ip": client_ip,
+    }
+    try:
+        verified = verify_otp(
+            application_id=application_id,
+            kind=kind,
+            value=value,
+            purpose=OtpChallenge.Purpose.REGISTRATION,
+            code=code,
+        )
+    except OtpInvalid:
+        _record_failure(AuditEvents.REGISTRATION_FAILED, "invalid_code", **failure)
+        raise
+    try:
+        with transaction.atomic():
+            account = create_account(application_id=application_id)
+            add_verified_identity(account_id=account.id, kind=verified.kind, value=verified.value)
+            tokens = start_session_tokens(account_id=account.id, user_agent=user_agent)
+    except IdentityAlreadyExists:
+        _record_failure(AuditEvents.REGISTRATION_FAILED, "identity_exists", **failure)
+        raise
+    record_event(
+        AuditEvents.REGISTRATION_COMPLETED,
+        actor=f"account:{account.id}",
         application_id=application_id,
-        kind=kind,
-        value=value,
-        purpose=OtpChallenge.Purpose.REGISTRATION,
-        code=code,
+        account_id=account.id,
+        session_id=tokens.session_id,
+        target_kind=verified.kind,
+        target_value=verified.value,
+        ip_address=client_ip,
     )
-    with transaction.atomic():
-        account = create_account(application_id=application_id)
-        add_verified_identity(account_id=account.id, kind=verified.kind, value=verified.value)
-        tokens = start_session_tokens(account_id=account.id, user_agent=user_agent)
     return SignedIn(account_id=str(account.id), tokens=tokens)
 
 
@@ -47,19 +103,45 @@ def complete_login(
 ) -> SignedIn:
     """Check a login code and open a session. Login never creates an account."""
     enforce_verify_limit(client_ip=client_ip)
-    verified = verify_otp(
-        application_id=application_id,
-        kind=kind,
-        value=value,
-        purpose=OtpChallenge.Purpose.LOGIN,
-        code=code,
-    )
+    failure = {
+        "application_id": application_id,
+        "kind": kind,
+        "value": value,
+        "client_ip": client_ip,
+    }
+    try:
+        verified = verify_otp(
+            application_id=application_id,
+            kind=kind,
+            value=value,
+            purpose=OtpChallenge.Purpose.LOGIN,
+            code=code,
+        )
+    except OtpInvalid:
+        _record_failure(AuditEvents.LOGIN_FAILED, "invalid_code", **failure)
+        raise
     account_id = find_account_id(
         application_id=application_id, kind=verified.kind, value=verified.value
     )
-    if account_id is None or get_account(account_id).status != ACTIVE_ACCOUNT:
+    reason = None
+    if account_id is None:
+        reason = "no_account"
+    elif get_account(account_id).status != ACTIVE_ACCOUNT:
+        reason = "account_disabled"
+    if reason:
+        _record_failure(AuditEvents.LOGIN_FAILED, reason, account_id=account_id, **failure)
         raise OtpInvalid()
     tokens = start_session_tokens(account_id=account_id, user_agent=user_agent)
+    record_event(
+        AuditEvents.LOGIN_SUCCEEDED,
+        actor=f"account:{account_id}",
+        application_id=application_id,
+        account_id=account_id,
+        session_id=tokens.session_id,
+        target_kind=verified.kind,
+        target_value=verified.value,
+        ip_address=client_ip,
+    )
     return SignedIn(account_id=str(account_id), tokens=tokens)
 
 
@@ -68,14 +150,39 @@ def complete_link_identity(
 ):
     """Check a link code, then attach the verified identity to the signed-in account."""
     enforce_verify_limit(client_ip=client_ip)
-    verified = verify_otp(
-        application_id=application_id,
-        kind=kind,
-        value=value,
-        purpose=OtpChallenge.Purpose.LINK_IDENTITY,
-        code=code,
-    )
-    with transaction.atomic():
-        return add_verified_identity(
-            account_id=account_id, kind=verified.kind, value=verified.value
+    failure = {
+        "application_id": application_id,
+        "kind": kind,
+        "value": value,
+        "client_ip": client_ip,
+        "account_id": account_id,
+    }
+    try:
+        verified = verify_otp(
+            application_id=application_id,
+            kind=kind,
+            value=value,
+            purpose=OtpChallenge.Purpose.LINK_IDENTITY,
+            code=code,
         )
+    except OtpInvalid:
+        _record_failure(AuditEvents.IDENTITY_LINK_FAILED, "invalid_code", **failure)
+        raise
+    try:
+        with transaction.atomic():
+            identity = add_verified_identity(
+                account_id=account_id, kind=verified.kind, value=verified.value
+            )
+    except IdentityAlreadyExists:
+        _record_failure(AuditEvents.IDENTITY_LINK_FAILED, "identity_exists", **failure)
+        raise
+    record_event(
+        AuditEvents.IDENTITY_LINKED,
+        actor=f"account:{account_id}",
+        application_id=application_id,
+        account_id=account_id,
+        target_kind=verified.kind,
+        target_value=verified.value,
+        ip_address=client_ip,
+    )
+    return identity

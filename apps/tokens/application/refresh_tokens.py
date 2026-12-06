@@ -4,6 +4,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
+from apps.audit.public import AuditEvents, record_event
 from apps.sessions.public import (
     SessionNotActive,
     SessionRevokeReason,
@@ -60,7 +61,7 @@ def refresh_tokens(raw_token: str, *, application_id=None) -> TokenPair:
     session is revoked. Every failure raises the same InvalidRefreshToken.
     """
     token_hash = hash_refresh_token((raw_token or "").strip())
-    reused_session_id = None
+    reused = None
     pair = None
     with transaction.atomic():
         token = RefreshToken.objects.select_for_update().filter(token_hash=token_hash).first()
@@ -68,7 +69,7 @@ def refresh_tokens(raw_token: str, *, application_id=None) -> TokenPair:
         if session is None:
             raise InvalidRefreshToken()
         if token.used_at is not None:
-            reused_session_id = session.id
+            reused = session
         elif token.expires_at <= timezone.now():
             raise InvalidRefreshToken()
         else:
@@ -76,8 +77,16 @@ def refresh_tokens(raw_token: str, *, application_id=None) -> TokenPair:
             token.save(update_fields=["used_at"])
             pair = issue_token_pair(session_id=session.id)
     # Revoke after the transaction commits, so the revocation is never rolled back.
-    if reused_session_id is not None:
-        revoke_session(reused_session_id, reason=SessionRevokeReason.REUSE_DETECTED)
+    if reused is not None:
+        revoke_session(reused.id, reason=SessionRevokeReason.REUSE_DETECTED, actor="system")
+        record_event(
+            AuditEvents.REFRESH_REUSE_DETECTED,
+            outcome="failure",
+            actor=f"account:{reused.account_id}",
+            application_id=reused.application_id,
+            account_id=reused.account_id,
+            session_id=reused.id,
+        )
         raise InvalidRefreshToken()
     return pair
 
@@ -89,4 +98,8 @@ def revoke_by_refresh_token(raw_token: str, *, application_id=None) -> None:
     ).first()
     session = _usable_session(token, application_id) if token else None
     if session is not None:
-        revoke_session(session.id, reason=SessionRevokeReason.LOGOUT)
+        revoke_session(
+            session.id,
+            reason=SessionRevokeReason.LOGOUT,
+            actor=f"account:{session.account_id}",
+        )

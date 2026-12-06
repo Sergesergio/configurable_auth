@@ -47,5 +47,5 @@ def revoke_account_session(*, account_id, session_id) -> bool:
     owned = {str(session.id) for session in list_active_sessions(account_id)}
     if str(session_id) not in owned:
         return False
-    revoke_session(session_id, reason=SessionRevokeReason.LOGOUT)
+    revoke_session(session_id, reason=SessionRevokeReason.LOGOUT, actor=f"account:{account_id}")
     return True
