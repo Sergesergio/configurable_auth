@@ -3,10 +3,12 @@ from dataclasses import dataclass
 from django.db import transaction
 
 from apps.accounts.public import create_account, get_account
+from apps.applications.public import get_active_application
 from apps.audit.public import AuditEvents, record_event
-from apps.authentication.application.otp import verify_otp
+from apps.authentication.application.methods import get_method
 from apps.authentication.application.rate_limiting import enforce_verify_limit
-from apps.authentication.domain.exceptions import OtpInvalid
+from apps.authentication.domain.exceptions import ProofInvalid
+from apps.authentication.domain.methods import VerifiedIdentity
 from apps.authentication.domain.models import OtpChallenge
 from apps.identities.public import (
     IdentityAlreadyExists,
@@ -24,6 +26,14 @@ ACTIVE_ACCOUNT = "active"
 class SignedIn:
     account_id: str
     tokens: TokenPair
+
+
+def _verify(*, application_id, kind: str, value: str, purpose, proof: str) -> VerifiedIdentity:
+    """Ask the sign-in method for this kind of identity to check the proof."""
+    application = get_active_application(application_id)
+    return get_method(kind).verify(
+        application=application, value=value, purpose=purpose, proof=proof
+    )
 
 
 def _normalized(kind: str, value: str) -> tuple[str, str]:
@@ -54,9 +64,9 @@ def _record_failure(
 def complete_registration(
     *, application_id, kind: str, value: str, code: str, client_ip: str, user_agent: str = ""
 ) -> SignedIn:
-    """Check a registration code, then create the account, its verified identity and a session.
+    """Check the proof, then create the account, its verified identity and a session.
 
-    The code is checked (and consumed) in its own transaction first, so wrong guesses are always
+    The proof is checked (and consumed) in its own transaction first, so wrong guesses are always
     counted. Everything created afterwards happens in a single transaction.
     """
     enforce_verify_limit(client_ip=client_ip)
@@ -67,14 +77,14 @@ def complete_registration(
         "client_ip": client_ip,
     }
     try:
-        verified = verify_otp(
+        verified = _verify(
             application_id=application_id,
             kind=kind,
             value=value,
             purpose=OtpChallenge.Purpose.REGISTRATION,
-            code=code,
+            proof=code,
         )
-    except OtpInvalid:
+    except ProofInvalid:
         _record_failure(AuditEvents.REGISTRATION_FAILED, "invalid_code", **failure)
         raise
     try:
@@ -101,7 +111,7 @@ def complete_registration(
 def complete_login(
     *, application_id, kind: str, value: str, code: str, client_ip: str, user_agent: str = ""
 ) -> SignedIn:
-    """Check a login code and open a session. Login never creates an account."""
+    """Check the proof and open a session. Login never creates an account."""
     enforce_verify_limit(client_ip=client_ip)
     failure = {
         "application_id": application_id,
@@ -110,14 +120,14 @@ def complete_login(
         "client_ip": client_ip,
     }
     try:
-        verified = verify_otp(
+        verified = _verify(
             application_id=application_id,
             kind=kind,
             value=value,
             purpose=OtpChallenge.Purpose.LOGIN,
-            code=code,
+            proof=code,
         )
-    except OtpInvalid:
+    except ProofInvalid:
         _record_failure(AuditEvents.LOGIN_FAILED, "invalid_code", **failure)
         raise
     account_id = find_account_id(
@@ -130,7 +140,7 @@ def complete_login(
         reason = "account_disabled"
     if reason:
         _record_failure(AuditEvents.LOGIN_FAILED, reason, account_id=account_id, **failure)
-        raise OtpInvalid()
+        raise ProofInvalid()
     tokens = start_session_tokens(account_id=account_id, user_agent=user_agent)
     record_event(
         AuditEvents.LOGIN_SUCCEEDED,
@@ -148,7 +158,7 @@ def complete_login(
 def complete_link_identity(
     *, application_id, account_id, kind: str, value: str, code: str, client_ip: str
 ):
-    """Check a link code, then attach the verified identity to the signed-in account."""
+    """Check the proof, then attach the verified identity to the signed-in account."""
     enforce_verify_limit(client_ip=client_ip)
     failure = {
         "application_id": application_id,
@@ -158,14 +168,14 @@ def complete_link_identity(
         "account_id": account_id,
     }
     try:
-        verified = verify_otp(
+        verified = _verify(
             application_id=application_id,
             kind=kind,
             value=value,
             purpose=OtpChallenge.Purpose.LINK_IDENTITY,
-            code=code,
+            proof=code,
         )
-    except OtpInvalid:
+    except ProofInvalid:
         _record_failure(AuditEvents.IDENTITY_LINK_FAILED, "invalid_code", **failure)
         raise
     try:

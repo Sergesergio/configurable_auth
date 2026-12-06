@@ -7,7 +7,7 @@ from apps.applications.public import get_client_ip
 from apps.authentication.api.serializers import AuthSuccessSerializer, VerifyOtpSerializer
 from apps.authentication.api.token_views import NO_STORE, too_many_requests, unavailable
 from apps.authentication.application.verification_flows import complete_login, complete_registration
-from apps.authentication.domain.exceptions import OtpInvalid, RateLimited, RateLimiterUnavailable
+from apps.authentication.domain.exceptions import ProofInvalid, RateLimited, RateLimiterUnavailable
 from apps.identities.public import IdentityAlreadyExists, InvalidIdentityValue
 
 BEARER = "Bearer"
@@ -27,7 +27,7 @@ def run_flow(request, flow, success_status):
             client_ip=get_client_ip(request),
             user_agent=request.headers.get("User-Agent", ""),
         )
-    except OtpInvalid:
+    except ProofInvalid:
         return Response(
             {"detail": "Invalid or expired code."},
             status=status.HTTP_400_BAD_REQUEST,

@@ -21,7 +21,7 @@ from apps.authentication.application.account_flows import (
     revoke_account_session,
 )
 from apps.authentication.application.verification_flows import complete_link_identity
-from apps.authentication.domain.exceptions import OtpInvalid, RateLimited, RateLimiterUnavailable
+from apps.authentication.domain.exceptions import ProofInvalid, RateLimited, RateLimiterUnavailable
 from apps.authentication.public import OtpPurpose
 from apps.identities.public import IdentityAlreadyExists, InvalidIdentityValue
 
@@ -79,7 +79,7 @@ class LinkVerifyView(APIView):
                 code=data["code"],
                 client_ip=get_client_ip(request),
             )
-        except OtpInvalid:
+        except ProofInvalid:
             return Response(
                 {"detail": "Invalid or expired code."},
                 status=status.HTTP_400_BAD_REQUEST,

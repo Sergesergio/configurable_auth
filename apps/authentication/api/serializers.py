@@ -1,9 +1,21 @@
 from rest_framework import serializers
 
+from apps.authentication.application.methods import available_kinds
+
+
+def check_kind(value: str) -> str:
+    """Only kinds of identity that an enabled sign-in method handles are accepted."""
+    if value not in available_kinds():
+        raise serializers.ValidationError("This sign-in method is not available.")
+    return value
+
 
 class RequestOtpSerializer(serializers.Serializer):
-    kind = serializers.ChoiceField(choices=["email", "phone"])
+    kind = serializers.CharField(max_length=20, help_text="An enabled method, see GET /v1/methods.")
     value = serializers.CharField(max_length=320)
+
+    def validate_kind(self, value):
+        return check_kind(value)
 
 
 class AcceptedSerializer(serializers.Serializer):
@@ -23,9 +35,12 @@ class TokenPairSerializer(serializers.Serializer):
 
 
 class VerifyOtpSerializer(serializers.Serializer):
-    kind = serializers.ChoiceField(choices=["email", "phone"])
+    kind = serializers.CharField(max_length=20, help_text="An enabled method, see GET /v1/methods.")
     value = serializers.CharField(max_length=320)
     code = serializers.CharField(max_length=12)
+
+    def validate_kind(self, value):
+        return check_kind(value)
 
 
 class AuthSuccessSerializer(TokenPairSerializer):
@@ -56,3 +71,7 @@ class SessionSerializer(serializers.Serializer):
 
 class SessionListSerializer(serializers.Serializer):
     sessions = SessionSerializer(many=True)
+
+
+class MethodListSerializer(serializers.Serializer):
+    methods = serializers.ListField(child=serializers.CharField())
