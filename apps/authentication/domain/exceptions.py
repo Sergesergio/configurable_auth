@@ -1,4 +1,8 @@
-class OtpInvalid(Exception):
+class ProofInvalid(Exception):
+    """The proof of ownership (a code, a token, ...) is wrong, expired, used or locked out."""
+
+
+class OtpInvalid(ProofInvalid):
     """The code is wrong, expired, already used or locked out."""
 
 
@@ -20,3 +24,11 @@ class RateLimited(Exception):
 
 class RateLimiterUnavailable(Exception):
     """The rate-limiting backend could not be reached; requests are refused (fail closed)."""
+
+
+class UnknownMethod(Exception):
+    """No enabled sign-in method handles this kind of identity."""
+
+
+class ChallengeDeliveryFailed(Exception):
+    """A method could not deliver its challenge (for example the email or SMS provider is down)."""

@@ -2,10 +2,11 @@ import logging
 
 from apps.applications.public import ApplicationNotFound, get_active_application
 from apps.audit.public import AuditEvents, record_event
-from apps.authentication.application.otp import DELIVERY_ERRORS, create_and_send_otp
+from apps.authentication.application.methods import get_method
 from apps.authentication.application.rate_limiting import enforce_otp_request_limits
+from apps.authentication.domain.exceptions import ChallengeDeliveryFailed, UnknownMethod
 from apps.authentication.domain.models import OtpChallenge
-from apps.identities.public import identity_exists, normalize_identity_value
+from apps.identities.public import identity_exists
 
 logger = logging.getLogger(__name__)
 
@@ -14,14 +15,14 @@ REQUESTABLE_PURPOSES = (
     OtpChallenge.Purpose.LOGIN,
     OtpChallenge.Purpose.LINK_IDENTITY,
 )
-# These purposes add a NEW identity, so a code is only worth sending if it does not exist yet.
+# These purposes add a NEW identity, so a challenge is only worth starting if it does not exist yet.
 NEW_IDENTITY_PURPOSES = (OtpChallenge.Purpose.REGISTRATION, OtpChallenge.Purpose.LINK_IDENTITY)
 
 
 def request_otp(*, application_id, kind: str, value: str, purpose, client_ip: str) -> None:
-    """Accept a request for a code. Every limit is applied here, the same way on every path.
+    """Accept a request for a challenge. Every limit is applied here, the same way on every path.
 
-    Whether a code is actually sent is decided later, in a background task, so the
+    Whether a challenge is actually started is decided later, in a background task, so the
     caller cannot tell from the response (or from its speed) whether the identity exists.
     """
     purpose = OtpChallenge.Purpose(purpose)
@@ -31,7 +32,8 @@ def request_otp(*, application_id, kind: str, value: str, purpose, client_ip: st
             "plus link-identity codes for signed-in users."
         )
     application = get_active_application(application_id)
-    kind, value = normalize_identity_value(kind, value)
+    method = get_method(kind)
+    kind, value = method.kind, method.normalize(value)
     enforce_otp_request_limits(
         application_id=application.id,
         kind=kind,
@@ -53,7 +55,7 @@ def request_otp(*, application_id, kind: str, value: str, purpose, client_ip: st
 
 
 def deliver_requested_otp(*, application_id, kind: str, value: str, purpose: str) -> None:
-    """Send a code only if it makes sense: a new identity to add, an existing one to log in."""
+    """Start a challenge only if it makes sense: add a new identity or log in an existing one."""
     purpose = OtpChallenge.Purpose(purpose)
     try:
         application = get_active_application(application_id)
@@ -65,7 +67,9 @@ def deliver_requested_otp(*, application_id, kind: str, value: str, purpose: str
     ):
         return
     try:
-        create_and_send_otp(application=application, kind=kind, value=value, purpose=purpose)
-    except DELIVERY_ERRORS:
-        # The challenge is already closed by create_and_send_otp. Never log the target.
-        logger.warning("OTP delivery failed (kind=%s, purpose=%s).", kind, purpose.value)
+        get_method(kind).request(application=application, value=value, purpose=purpose)
+    except UnknownMethod:
+        logger.warning("Sign-in method %r is no longer enabled.", kind)
+    except ChallengeDeliveryFailed:
+        # Never log the target.
+        logger.warning("Challenge delivery failed (kind=%s, purpose=%s).", kind, purpose.value)

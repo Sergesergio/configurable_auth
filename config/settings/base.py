@@ -229,3 +229,10 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": 24 * 3600.0,
     },
 }
+
+# Sign-in methods, tried by identity kind. To add one, write a class that follows
+# apps.authentication.domain.methods.AuthMethod and list it here.
+AUTH_METHODS = [
+    "apps.authentication.application.otp_methods.EmailOtpMethod",
+    "apps.authentication.application.otp_methods.PhoneOtpMethod",
+]

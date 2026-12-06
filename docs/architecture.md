@@ -104,3 +104,14 @@ under `apps/`. Enforced by `tests/test_architecture.py`.
   Operators can also edit roles in Django Admin. Every change is audited.
 - What a publishable key may call: request and verify codes, refresh and sign out. Everything that manages
   data (roles today) needs a secret key; account endpoints need the user's bearer token.
+- Sign-in methods (`authentication` module): the flows never talk to email or SMS directly. They ask a
+  registry (`AUTH_METHODS` in settings) for the method that handles an identity kind, through the small
+  `AuthMethod` interface in `domain/methods.py`: `normalize(value)`, `request(application, value, purpose)`
+  to start a challenge, and `verify(application, value, purpose, proof)` which returns the proven identity or
+  raises `ProofInvalid`. Email and phone one-time codes are two plug-ins (`otp_methods.py`) that share the
+  existing code engine. Rate limits, the audit trail, sessions, tokens, roles and the HTTP API are
+  unchanged by what method proved the identity. `GET /v1/methods` lists what is enabled.
+  To add a method: (1) write a class with `kind`, `normalize`, `request` and `verify`; (2) list it in
+  `AUTH_METHODS`; (3) if it proves a new KIND of identity, teach the `identities` module that kind
+  (its choices and normalization). Failures must raise `ProofInvalid` (or `ChallengeDeliveryFailed` when a
+  provider is down) so every method gets the same generic answers.
