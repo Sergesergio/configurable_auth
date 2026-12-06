@@ -3,6 +3,7 @@
 Other modules may import only from this file.
 """
 
+from apps.identities.application.queries import list_identities
 from apps.identities.application.services import (
     add_identity,
     identity_exists,
@@ -22,5 +23,6 @@ __all__ = [
     "add_verified_identity",
     "find_account_id",
     "identity_exists",
+    "list_identities",
     "normalize_identity_value",
 ]

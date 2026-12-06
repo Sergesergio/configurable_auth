@@ -75,3 +75,11 @@ under `apps/`. Enforced by `tests/test_architecture.py`.
   never creates an account. The code is verified in its own transaction first so wrong guesses are always
   counted. Every wrong, expired, used or wrong-purpose code gives the same 400. Verification is also
   limited per client IP.
+- Account endpoints (`authentication` module): `Authorization: Bearer <access token>` is authenticated by
+  `AccessTokenAuthentication`, which also checks the session is still active, so revoking a session takes
+  effect at once. `GET /v1/me` returns the account and its identities. `POST /v1/identities/link/otp` and
+  `/link/verify` add and verify another email or phone (a code is only sent for an identity that does not
+  exist yet, and the request answers 202 either way; an identity owned by another account gives 409 at the
+  verify step, which is safe because the caller just proved they own it). `GET /v1/sessions` lists the
+  account's active sessions and `DELETE /v1/sessions/{id}` signs one out. CORS allows the Authorization
+  header and DELETE for browsers.

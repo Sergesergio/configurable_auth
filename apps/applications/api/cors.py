@@ -18,8 +18,8 @@ class ApiCorsMiddleware:
             return self.get_response(request)
         if request.method == "OPTIONS" and "HTTP_ACCESS_CONTROL_REQUEST_METHOD" in request.META:
             response = HttpResponse(status=204)
-            response["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
-            response["Access-Control-Allow-Headers"] = "X-API-Key, Content-Type"
+            response["Access-Control-Allow-Methods"] = "GET, POST, DELETE, OPTIONS"
+            response["Access-Control-Allow-Headers"] = "X-API-Key, Authorization, Content-Type"
             response["Access-Control-Max-Age"] = "600"
         else:
             response = self.get_response(request)
