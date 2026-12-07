@@ -69,7 +69,11 @@ def test_registration_is_audited_without_storing_the_email(mailoutbox):
     assert str(event.account_id) == signed_in.account_id
     assert str(event.session_id) == signed_in.tokens.session_id
     assert event.outcome == "success" and str(event.ip_address) == IP
-    assert event.target_kind == "email" and "ada" not in event.target_fingerprint
+    assert (
+        event.target_kind == "email"
+        and "@" not in event.target_fingerprint
+        and len(event.target_fingerprint) == 64
+    )
     assert EMAIL not in str(event.metadata) and event.actor == f"account:{signed_in.account_id}"
 
 
@@ -139,4 +143,4 @@ def test_code_requests_are_audited_with_their_purpose():
 
     [event] = find_events(event=AuditEvents.OTP_REQUESTED, application_id=application.id)
     assert event.metadata == {"purpose": "login"} and event.target_kind == "email"
-    assert "ada" not in event.target_fingerprint
+    assert "@" not in event.target_fingerprint and len(event.target_fingerprint) == 64

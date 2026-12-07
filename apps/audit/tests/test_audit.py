@@ -30,7 +30,11 @@ def test_an_event_is_stored_with_a_fingerprint_instead_of_the_raw_target():
     [event] = find_events(application_id=application)
     assert event.event == "login.failed" and event.outcome == "failure"
     assert event.target_fingerprint == target_fingerprint(application, "email", "ada@example.com")
-    assert "ada" not in event.target_fingerprint and "example" not in event.target_fingerprint
+    assert (
+        "@" not in event.target_fingerprint
+        and len(event.target_fingerprint) == 64
+        and "example" not in event.target_fingerprint
+    )
     assert str(event.ip_address) == "203.0.113.7"
     assert event.metadata == {"reason": "invalid_code"}
 
