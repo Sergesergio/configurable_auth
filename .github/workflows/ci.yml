@@ -79,6 +79,16 @@ jobs:
       - name: Django system check
         run: python manage.py check
 
+      - name: Django deployment checks (production settings)
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.production
+          DJANGO_SECRET_KEY: ci-only-this-value-is-long-and-varied-0123456789-abcdefghijklmnopqrstuvwxyz
+          DJANGO_ALLOWED_HOSTS: auth.example.com
+          OTP_HMAC_KEY: ci-only-otp-key
+          API_KEY_HMAC_KEY: ci-only-api-key
+          JWT_PRIVATE_KEY_B64: Y2ktb25seQ==
+        run: python manage.py check --deploy --fail-level WARNING
+
       - name: Check migrations
         run: python manage.py makemigrations --check --dry-run
 

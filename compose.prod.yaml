@@ -1,9 +1,16 @@
 name: configurable_auth_prod
 
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 x-app: &app
   image: ghcr.io/sergesergio/configurable_auth:${IMAGE_TAG:?set IMAGE_TAG}
   env_file: ${ENV_FILE:-.env}
   restart: unless-stopped
+  logging: *logging
   depends_on:
     postgres:
       condition: service_healthy
@@ -16,8 +23,8 @@ services:
     environment:
       DOMAIN: ${DOMAIN:?set DOMAIN}
     ports:
-      - "80:80"
-      - "443:443"
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
     volumes:
       - ./infrastructure/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
@@ -26,6 +33,12 @@ services:
       web:
         condition: service_healthy
     restart: unless-stopped
+    logging: *logging
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 128M
 
   web:
     <<: *app
@@ -37,6 +50,11 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
 
   worker:
     <<: *app
@@ -47,10 +65,20 @@ services:
       timeout: 10s
       retries: 3
       start_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
 
   beat:
     <<: *app
     command: celery -A config beat --loglevel=info --schedule /tmp/celerybeat-schedule
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 192M
 
   postgres:
     image: postgres:17-alpine
@@ -66,6 +94,12 @@ services:
       timeout: 5s
       retries: 10
     restart: unless-stopped
+    logging: *logging
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1G
 
   redis:
     image: redis:7-alpine
@@ -78,9 +112,40 @@ services:
       timeout: 3s
       retries: 10
     restart: unless-stopped
+    logging: *logging
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+
+  backup:
+    image: postgres:17-alpine
+    entrypoint: ["/bin/sh", "/scripts/backup.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:?set POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:?set POSTGRES_DB}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+    volumes:
+      - backups:/backups
+      - ./infrastructure/backup:/scripts:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: *logging
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
 
 volumes:
   postgres_data:
   redis_data:
   caddy_data:
   caddy_config:
+  backups:
