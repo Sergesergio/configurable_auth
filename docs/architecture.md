@@ -115,3 +115,13 @@ under `apps/`. Enforced by `tests/test_architecture.py`.
   `AUTH_METHODS`; (3) if it proves a new KIND of identity, teach the `identities` module that kind
   (its choices and normalization). Failures must raise `ProofInvalid` (or `ChallengeDeliveryFailed` when a
   provider is down) so every method gets the same generic answers.
+- Account lifecycle (`accounts` and `authentication` modules): an account is `active` or `disabled`.
+  `sessions.get_active_session` refuses a session whose account is disabled, and every access-token check
+  and refresh goes through it, so disabling takes effect at once everywhere and is reversible. Integrators use
+  a SECRET key: `GET /v1/accounts/{id}` (summary), `POST .../disable`, `POST .../enable`,
+  `GET .../export` (everything held, for data-access requests; the export is audited) and
+  `DELETE /v1/accounts/{id}` (erasure). Erasure deletes the account row, and database cascades remove its
+  identities, sessions, refresh tokens and role assignments; it also deletes one-time-code rows for its email
+  addresses and phone numbers and scrubs the IP address and fingerprint from its audit events (the events
+  stay, without identifying anyone), then records `account.erased`. Operators can do the same in Django
+  Admin. An account of another application is always reported as not found.

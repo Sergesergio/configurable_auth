@@ -81,3 +81,13 @@ def find_events(*, event=None, account_id=None, application_id=None, limit: int 
     if application_id:
         queryset = queryset.filter(application_id=application_id)
     return list(queryset[:limit])
+
+
+def scrub_account_events(account_id) -> int:
+    """Remove the personal data (IP address, target fingerprint) from an account's events.
+
+    The events themselves stay, so the history of what happened is kept without identifying anyone.
+    """
+    return AuditEvent.objects.filter(account_id=account_id).update(
+        ip_address=None, target_fingerprint=""
+    )
