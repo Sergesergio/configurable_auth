@@ -52,3 +52,40 @@ On the server, in `DEPLOY_PATH`, redeploy an earlier image tag (see the package'
 - Each server `.env` must define `OTP_HMAC_KEY` and `API_KEY_HMAC_KEY` (long random secrets that
   stay stable: changing them invalidates outstanding codes and all API keys) and, behind Caddy,
   `TRUSTED_PROXY_COUNT=1`.
+
+## Migrations, first admin and backups
+
+- **Migrations run in every deploy**, after the new image is pulled and before the new containers start
+  (`manage.py migrate --noinput` in a one-off container). Old containers keep serving while it runs, so write
+  migrations that are safe for the previous version of the code (add things first, remove them in a later
+  release).
+- **First admin (once per server).** After the first deploy, create the operator who can use Django Admin:
+
+      cd <DEPLOY_PATH>
+      export IMAGE_TAG=<the deployed tag>
+      docker compose -f compose.prod.yaml run --rm --no-deps \
+        -e DJANGO_SUPERUSER_EMAIL=you@example.com -e DJANGO_SUPERUSER_PASSWORD='a long passphrase' \
+        web python manage.py createsuperuser --noinput
+
+  Then change that password from the admin and clear it from your shell history.
+- **Backups.** The `backup` service writes a verified, compressed dump (`auth-<timestamp>.dump`) to the
+  `backups` Docker volume every `BACKUP_INTERVAL_SECONDS` (default daily) and keeps `BACKUP_RETENTION_DAYS`
+  days (default 14). They live on the same server, which protects against mistakes and bad migrations but
+  NOT against losing the server, so copy them off the machine regularly (object storage or another host).
+  Treat dumps as sensitive: they contain email addresses and phone numbers.
+- **Take a backup now:** `docker compose -f compose.prod.yaml run --rm --no-deps backup --once`
+- **List backups:** `docker compose -f compose.prod.yaml run --rm --no-deps --entrypoint ls backup -l /backups`
+- **Restore** (this replaces the database contents):
+
+      docker compose -f compose.prod.yaml stop web worker beat
+      docker compose -f compose.prod.yaml run --rm --no-deps --entrypoint /bin/sh backup \
+        /scripts/restore.sh /backups/auth-<timestamp>.dump
+      docker compose -f compose.prod.yaml up -d
+
+  Rehearse a restore into a scratch database (`createdb restore_test`, then run the restore with
+  `-e PGDATABASE=restore_test`) before you ever need it for real.
+- **Logs** rotate automatically (10 MB x 5 files per container). **Resource limits** are set per service in
+  `compose.prod.yaml`; raise them if your server is larger.
+- **Weekly dependency audit** runs in GitHub Actions (`security-audit.yml`) and Dependabot opens update pull
+  requests. In GitHub, protect `main` (Settings, Branches): require a pull request and the `Lint, test and
+  security checks` and `Build Docker image` checks.

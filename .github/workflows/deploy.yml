@@ -20,7 +20,7 @@ jobs:
   deploy:
     name: Deploy to ${{ inputs.environment }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     environment: ${{ inputs.environment }}
     concurrency:
       group: deploy-${{ inputs.environment }}
@@ -62,9 +62,10 @@ jobs:
       - name: Upload deployment files
         run: |
           opts=(-i "$HOME/.ssh/deploy_key" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes)
-          ssh "${opts[@]}" "$SSH_USER@$SSH_HOST" "mkdir -p '$DEPLOY_PATH/infrastructure/caddy'"
+          ssh "${opts[@]}" "$SSH_USER@$SSH_HOST" "mkdir -p '$DEPLOY_PATH/infrastructure/caddy' '$DEPLOY_PATH/infrastructure/backup'"
           scp "${opts[@]}" compose.prod.yaml "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/compose.prod.yaml"
           scp "${opts[@]}" infrastructure/caddy/Caddyfile "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/infrastructure/caddy/Caddyfile"
+          scp "${opts[@]}" infrastructure/backup/backup.sh infrastructure/backup/restore.sh "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/infrastructure/backup/"
 
       - name: Deploy
         env:
@@ -73,7 +74,14 @@ jobs:
         run: |
           opts=(-i "$HOME/.ssh/deploy_key" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes)
           printf '%s' "$GH_TOKEN" | ssh "${opts[@]}" "$SSH_USER@$SSH_HOST" "docker login ghcr.io -u '$GH_ACTOR' --password-stdin"
-          ssh "${opts[@]}" "$SSH_USER@$SSH_HOST" "cd '$DEPLOY_PATH' && test -f .env && export IMAGE_TAG='$IMAGE_TAG' && docker compose -f compose.prod.yaml pull && docker compose -f compose.prod.yaml up -d --remove-orphans && docker compose -f compose.prod.yaml ps"
+          compose="docker compose -f compose.prod.yaml"
+          remote="cd '$DEPLOY_PATH' && test -f .env && export IMAGE_TAG='$IMAGE_TAG'"
+          remote="$remote && $compose pull"
+          remote="$remote && $compose up -d --wait postgres redis"
+          remote="$remote && $compose run --rm --no-deps web python manage.py migrate --noinput"
+          remote="$remote && $compose up -d --remove-orphans"
+          remote="$remote && $compose ps && docker image prune -f"
+          ssh "${opts[@]}" "$SSH_USER@$SSH_HOST" "$remote"
 
       - name: Smoke test
         run: |
