@@ -16,3 +16,7 @@ class AuditEvents:
     ROLE_DELETED = "role.deleted"
     ROLE_ASSIGNED = "role.assigned"
     ROLE_REVOKED = "role.revoked"
+    ACCOUNT_DISABLED = "account.disabled"
+    ACCOUNT_ENABLED = "account.enabled"
+    ACCOUNT_ERASED = "account.erased"
+    ACCOUNT_EXPORTED = "account.exported"

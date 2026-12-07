@@ -6,6 +6,8 @@ from apps.audit.public import AuditEvents, record_event
 from apps.sessions.domain.exceptions import SessionNotActive
 from apps.sessions.domain.models import Session
 
+ACTIVE_ACCOUNT = "active"
+
 
 def create_session(*, account_id, user_agent: str = "") -> Session:
     account = get_account(account_id)
@@ -17,10 +19,16 @@ def create_session(*, account_id, user_agent: str = "") -> Session:
 
 
 def get_active_session(session_id) -> Session:
+    """The session, if it is not revoked and its account is not disabled."""
     try:
-        return Session.objects.get(pk=session_id, revoked_at__isnull=True)
+        session = Session.objects.select_related("account").get(
+            pk=session_id, revoked_at__isnull=True
+        )
     except (Session.DoesNotExist, ValidationError) as exc:
         raise SessionNotActive(str(session_id)) from exc
+    if session.account.status != ACTIVE_ACCOUNT:
+        raise SessionNotActive(str(session_id))
+    return session
 
 
 def revoke_session(session_id, reason=Session.RevokeReason.LOGOUT, actor: str = "") -> None:
