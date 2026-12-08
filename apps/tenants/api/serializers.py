@@ -27,7 +27,7 @@ class TenantSerializer(serializers.Serializer):
 
 
 class KeyRequestSerializer(serializers.Serializer):
-    kind = serializers.ChoiceField(choices=["secret", "publishable"])
+    kind = serializers.ChoiceField(choices=["publishable", "secret"])
     name = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
 
 

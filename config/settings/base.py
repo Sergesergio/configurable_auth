@@ -110,7 +110,7 @@ REST_FRAMEWORK = {
 }
 
 SPECTACULAR_SETTINGS = {
-    "ENUM_NAME_OVERRIDES": {"KeyKindEnum": "apps.applications.domain.models.ApiKey.Kind"},
+    "ENUM_NAME_OVERRIDES": {"KeyKindEnum": ["publishable", "secret"]},
     "TITLE": "Configurable Authentication API",
     "DESCRIPTION": "Reusable authentication service for multiple applications.",
     "VERSION": "0.1.0",
