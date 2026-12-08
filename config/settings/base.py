@@ -27,6 +27,7 @@ INSTALLED_APPS = [
     "apps.tokens",
     "apps.sessions",
     "apps.authorization",
+    "apps.tenants",
     "apps.notifications",
     "apps.audit",
     "apps.operators",
@@ -109,6 +110,7 @@ REST_FRAMEWORK = {
 }
 
 SPECTACULAR_SETTINGS = {
+    "ENUM_NAME_OVERRIDES": {"KeyKindEnum": ["publishable", "secret"]},
     "TITLE": "Configurable Authentication API",
     "DESCRIPTION": "Reusable authentication service for multiple applications.",
     "VERSION": "0.1.0",
@@ -236,3 +238,6 @@ AUTH_METHODS = [
     "apps.authentication.application.otp_methods.EmailOtpMethod",
     "apps.authentication.application.otp_methods.PhoneOtpMethod",
 ]
+
+# The application whose SECRET key may register tenants (POST /v1/tenants). Empty switches it off.
+PLATFORM_APPLICATION_ID = os.environ.get("PLATFORM_APPLICATION_ID", "")

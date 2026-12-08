@@ -24,4 +24,5 @@ urlpatterns = [
     path("v1/", include("apps.authentication.api.urls")),
     path("v1/", include("apps.tokens.api.urls")),
     path("v1/", include("apps.authorization.api.urls")),
+    path("v1/", include("apps.tenants.api.urls")),
 ]

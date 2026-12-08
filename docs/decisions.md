@@ -48,3 +48,17 @@ The main choices behind the service, so the reasons are not lost. Each entry say
   Caddy for HTTPS, approvals for production.
 - **Backups on the server plus a documented off-server copy.** The server copy protects against mistakes, not against losing the server.
 - **Every scripted step is verified before it is committed**: lint, format, the whole test suite, the same Bandit as CI, and a real run of the feature.
+
+## Tenants, libraries and messaging
+
+- **Tenants are applications, registered through the API by the platform application's secret key.** It reuses the existing key system
+  instead of inventing a second credential, and it can be switched off by leaving one setting empty. Cost: there is no built-in
+  self-service portal; one is built on top of the API.
+- **django-allauth is not the engine for end users.** It expects its users to be the project's `AUTH_USER_MODEL` (here: operators), makes
+  email unique across the whole database and has no notion of an application, which would break per-application isolation and
+  rewrite the existing code. Its headless API covers signup, login, email verification, login by code, session, logout and JWT refresh, and
+  we cover the same ground with our own endpoints. Where it does fit is the operators' own sign-in (multi-factor authentication for Django
+  Admin) and, later, social login as a plug-in sign-in method.
+- **Django REST Framework** is the API layer throughout.
+- **RabbitMQ is the agreed message broker for Celery**, with Redis kept for rate limits and caching. **Kafka** is a possible future extension for
+  streaming events to other systems; nothing depends on it today. (Agreed; not yet built.)

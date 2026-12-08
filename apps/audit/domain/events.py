@@ -20,3 +20,7 @@ class AuditEvents:
     ACCOUNT_ENABLED = "account.enabled"
     ACCOUNT_ERASED = "account.erased"
     ACCOUNT_EXPORTED = "account.exported"
+    OPERATOR_LOGIN_SUCCEEDED = "operator.login_succeeded"
+    OPERATOR_LOGIN_FAILED = "operator.login_failed"
+    TENANT_REGISTERED = "tenant.registered"
+    TENANT_KEY_ISSUED = "tenant.key_issued"

@@ -73,3 +73,13 @@ A `401` carries a `WWW-Authenticate` header: `ApiKey` when the API key is the pr
   session was ended or the account disabled (sign in again).
 - **`409` on registration:** the address is already registered; send the user to sign in.
 - **`503`:** retry with a delay. If it persists, tell the operator (see the [runbook](runbook.md)).
+
+## Tenants and the current session
+
+| Endpoint | Codes |
+|---|---|
+| `GET /v1/session` | 200, 401, 404 |
+| `DELETE /v1/session` | 204, 401 |
+| `POST /v1/tenants` | 201, 400 (invalid name or slug), 401, 403 (not the platform's secret key, or tenant registration is off), 409 (slug taken) |
+| `GET /v1/tenants/{tenant_id}` | 200, 401, 403, 404 |
+| `POST /v1/tenants/{tenant_id}/keys` | 201, 400 (invalid kind), 401, 403, 404 |

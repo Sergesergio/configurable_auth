@@ -236,3 +236,36 @@ letting requests through.
 - Treat `401` on a refresh as "sign in again", and always store the newest refresh token.
 - Handle `429` by waiting for `Retry-After`, and show a neutral message for `400` on code entry.
 - Ask the operator to configure your real email or SMS provider before launch.
+
+## The current session
+
+`GET /v1/session` (bearer token) describes the session the token belongs to: its id, the account and application ids, when it
+started and the user agent. `DELETE /v1/session` signs out of that one session; the account's other sessions keep working. It is
+the bearer-token counterpart of `POST /v1/logout`, which uses the refresh token.
+
+## Tenants (platform provisioning)
+
+A tenant is an application with its own isolated users. Tenants are registered by the platform itself, using the **secret key of the
+platform application**. The platform application is an ordinary application that an operator creates once and names in the
+`PLATFORM_APPLICATION_ID` setting; while that setting is empty, tenant registration is switched off. A self-service sign-up page for
+tenants is built on top of this: its backend holds the platform key and calls these endpoints.
+
+```bash
+curl -X POST https://auth.example.com/v1/tenants \
+  -H "X-API-Key: $PLATFORM_SECRET_KEY" -H "Content-Type: application/json" \
+  -d '{"name": "Acme Shop", "slug": "acme-shop"}'
+```
+
+The answer is `201` with the tenant `id`, its `slug` and its first two keys, **shown once**:
+
+```json
+{"id": "5d1c...", "name": "Acme Shop", "slug": "acme-shop",
+ "keys": {"secret": "sk_...", "publishable": "pk_..."}}
+```
+
+- `POST /v1/tenants` registers a tenant. A slug uses lowercase letters, digits and `-` (up to 50 characters) and some words are
+  reserved. A slug that is taken gives `409`.
+- `GET /v1/tenants/{tenant_id}` reads a tenant.
+- `POST /v1/tenants/{tenant_id}/keys` issues another key (`{"kind": "secret"}` or `{"kind": "publishable"}`), shown once.
+
+Every registration and key issue is recorded in the audit trail with the platform key as the actor.
