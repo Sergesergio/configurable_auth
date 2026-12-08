@@ -14,12 +14,14 @@ from apps.authentication.api.account_views import (
     SessionListView,
 )
 from apps.authentication.api.method_views import MethodListView
+from apps.authentication.api.session_views import CurrentSessionView
 from apps.authentication.api.token_views import LogoutView, RefreshView
 from apps.authentication.api.verify_views import LoginVerifyView, RegistrationVerifyView
 from apps.authentication.api.views import LoginOtpView, RegistrationOtpView
 
 urlpatterns = [
     path("methods", MethodListView.as_view(), name="api-methods"),
+    path("session", CurrentSessionView.as_view(), name="api-current-session"),
     path("registration/otp", RegistrationOtpView.as_view(), name="api-registration-otp"),
     path("registration/verify", RegistrationVerifyView.as_view(), name="api-registration-verify"),
     path("login/otp", LoginOtpView.as_view(), name="api-login-otp"),

@@ -89,3 +89,14 @@ On the server, in `DEPLOY_PATH`, redeploy an earlier image tag (see the package'
 - **Weekly dependency audit** runs in GitHub Actions (`security-audit.yml`) and Dependabot opens update pull
   requests. In GitHub, protect `main` (Settings, Branches): require a pull request and the `Lint, test and
   security checks` and `Build Docker image` checks.
+
+## Platform application and tenant registration
+
+Tenants are registered through `POST /v1/tenants` with the secret key of a special "platform" application. To switch it on:
+
+1. In Django Admin, add an Application named for example `Platform` and, under Api keys, a **secret** key for it. Copy the key when
+   it is shown (once).
+2. Put the application's id (shown in its admin page) in the server's `.env` as `PLATFORM_APPLICATION_ID=<id>` and restart
+   `web`, `worker` and `beat`.
+3. Keep the platform secret key only in the backend that provisions tenants. Leaving `PLATFORM_APPLICATION_ID` empty switches tenant
+   registration off.
