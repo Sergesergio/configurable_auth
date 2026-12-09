@@ -247,6 +247,7 @@ PLATFORM_APPLICATION_ID = os.environ.get("PLATFORM_APPLICATION_ID", "")
 SPECTACULAR_SETTINGS = globals().get("SPECTACULAR_SETTINGS") or {}
 SPECTACULAR_SETTINGS.setdefault("TITLE", "Configurable Auth Service")
 SPECTACULAR_SETTINGS.setdefault("VERSION", "1.0.0")
+SPECTACULAR_SETTINGS["SERVE_INCLUDE_SCHEMA"] = False  # the schema endpoint is not an API operation
 SPECTACULAR_SETTINGS["DESCRIPTION"] = (
     "Passwordless authentication for many isolated applications (tenants).\n\n"
     "**Trying it out:** press **Authorize** and enter what the endpoint needs. "
