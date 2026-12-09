@@ -79,8 +79,8 @@ EXAMPLES = {
     },
     ("post", "/v1/login/otp"): {"kind": "email", "value": "ada@example.com"},
     ("post", "/v1/login/verify"): {"kind": "email", "value": "ada@example.com", "code": "123456"},
-    ("post", "/v1/token/refresh"): {"refresh_token": "rt_paste_the_refresh_token_here"},
-    ("post", "/v1/logout"): {"refresh_token": "rt_paste_the_refresh_token_here"},
+    ("post", "/v1/token/refresh"): {"refresh_token": "rt_paste_the_refresh_token_here"},  # nosec B105 - placeholder example shown in the API docs
+    ("post", "/v1/logout"): {"refresh_token": "rt_paste_the_refresh_token_here"},  # nosec B105 - placeholder example shown in the API docs
     ("post", "/v1/identities/link/otp"): {"kind": "email", "value": "ada.work@example.com"},
     ("post", "/v1/identities/link/verify"): {
         "kind": "email",
