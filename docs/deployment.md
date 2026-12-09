@@ -100,3 +100,8 @@ Tenants are registered through `POST /v1/tenants` with the secret key of a speci
    `web`, `worker` and `beat`.
 3. Keep the platform secret key only in the backend that provisions tenants. Leaving `PLATFORM_APPLICATION_ID` empty switches tenant
    registration off.
+
+## RabbitMQ settings
+
+The server's `.env` needs `RABBITMQ_USER` and `RABBITMQ_PASSWORD` (letters, digits, `-` and `_` only). `compose.prod.yaml` builds the broker address from
+them, so a leftover `CELERY_BROKER_URL` in `.env` is ignored. The deploy starts RabbitMQ together with Postgres and Redis before it runs migrations.

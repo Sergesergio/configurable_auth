@@ -8,9 +8,9 @@ x-django: &django
   image: configurable-auth:dev
   env_file: .env
   depends_on:
-    postgres:
+    postgres: &id001
       condition: service_healthy
-    redis:
+    redis: &id002
       condition: service_healthy
   restart: unless-stopped
 
@@ -39,6 +39,22 @@ services:
       retries: 10
     restart: unless-stopped
 
+  rabbitmq:
+    image: rabbitmq:4.4-management-alpine
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-auth}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-auth_dev_password}
+    ports:
+      - "127.0.0.1:${RABBITMQ_UI_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
   mailpit:
     image: axllent/mailpit:latest
     healthcheck:
@@ -57,6 +73,13 @@ services:
       retries: 5
       start_period: 20s
 
+    depends_on:
+      postgres: *id001
+      redis: *id002
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      CELERY_BROKER_URL: amqp://${RABBITMQ_USER:-auth}:${RABBITMQ_PASSWORD:-auth_dev_password}@rabbitmq:5672//
   worker:
     <<: *django
     command: celery -A config worker --loglevel=info
@@ -67,9 +90,24 @@ services:
       retries: 3
       start_period: 30s
 
+    depends_on:
+      postgres: *id001
+      redis: *id002
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      CELERY_BROKER_URL: amqp://${RABBITMQ_USER:-auth}:${RABBITMQ_PASSWORD:-auth_dev_password}@rabbitmq:5672//
   beat:
     <<: *django
     command: celery -A config beat --loglevel=info --schedule /tmp/celerybeat-schedule
 
+    depends_on:
+      postgres: *id001
+      redis: *id002
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      CELERY_BROKER_URL: amqp://${RABBITMQ_USER:-auth}:${RABBITMQ_PASSWORD:-auth_dev_password}@rabbitmq:5672//
 volumes:
   postgres_data:
+  rabbitmq_data:

@@ -129,3 +129,21 @@ address, compute its fingerprint in the shell with `apps.audit.domain.fingerprin
 - Merge Dependabot updates after CI passes; read the changelog for anything touching authentication.
 - Once a quarter, rehearse a restore and review who has access to Django Admin and to the servers.
 - Keep at least one operator you trust besides yourself.
+
+## RabbitMQ (the task broker)
+
+Celery sends its messages (for example "email this one-time code") through RabbitMQ. Redis is still used for rate limits, caching and task results.
+
+- **Is it healthy?** `docker compose -f compose.prod.yaml ps rabbitmq` should say `healthy`.
+- **How many messages are waiting?**
+  `docker compose -f compose.prod.yaml exec rabbitmq rabbitmqctl list_queues name messages consumers`.
+  The queue called `celery` should have at least one consumer (the worker). A `messages` number that keeps growing means the worker is
+  down or too slow: check `docker compose -f compose.prod.yaml logs --since 30m worker`.
+- **If RabbitMQ is down**, requests that need to send a message (code requests) fail until it is back; everything else keeps working. Messages
+  that were already queued survive a restart because the data lives on the `rabbitmq_data` volume.
+- **Change the password:** edit `RABBITMQ_PASSWORD` in `.env`, then
+  `docker compose -f compose.prod.yaml exec rabbitmq rabbitmqctl change_password "$RABBITMQ_USER" '<new password>'` and
+  `docker compose -f compose.prod.yaml up -d --force-recreate web worker beat`. Use letters, digits, `-` and `_` only (the password goes into a URL).
+- **Upgrading RabbitMQ** (the version is pinned in `compose.prod.yaml`): read the release notes first, upgrade one minor version at a time, and
+  keep Kombu at the version pinned in `pyproject.toml` or newer, because RabbitMQ 4.3 and later reject the control queues that older Kombu declares.
+- **Kafka** is not used. It remains a possible future extension for streaming events to other systems.

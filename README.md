@@ -52,6 +52,7 @@ Then open:
 - Django Admin: http://localhost:8000/admin/
 - API documentation (interactive): http://localhost:8000/v1/docs/
 - Local mailbox for the codes the service emails: http://localhost:8025
+- RabbitMQ management page (task queues; user `auth`, password from `RABBITMQ_PASSWORD`, default `auth_dev_password`): http://localhost:15672
 - Health check: http://localhost:8000/health/
 
 In the admin, add an **Application**, then add API keys for it under **Api keys**. The full key is

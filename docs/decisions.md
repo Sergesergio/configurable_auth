@@ -61,4 +61,4 @@ The main choices behind the service, so the reasons are not lost. Each entry say
   Admin) and, later, social login as a plug-in sign-in method.
 - **Django REST Framework** is the API layer throughout.
 - **RabbitMQ is the agreed message broker for Celery**, with Redis kept for rate limits and caching. **Kafka** is a possible future extension for
-  streaming events to other systems; nothing depends on it today. (Agreed; not yet built.)
+  streaming events to other systems; nothing depends on it today. RabbitMQ is implemented: it carries the Celery task messages in development and production; Redis keeps rate limits, caching and task results. RabbitMQ 4.3 and later need Kombu 5.7 or newer, which is pinned.

@@ -77,7 +77,7 @@ jobs:
           compose="docker compose -f compose.prod.yaml"
           remote="cd '$DEPLOY_PATH' && test -f .env && export IMAGE_TAG='$IMAGE_TAG'"
           remote="$remote && $compose pull"
-          remote="$remote && $compose up -d --wait postgres redis"
+          remote="$remote && $compose up -d --wait postgres redis rabbitmq"
           remote="$remote && $compose run --rm --no-deps web python manage.py migrate --noinput"
           remote="$remote && $compose up -d --remove-orphans"
           remote="$remote && $compose ps && docker image prune -f"
