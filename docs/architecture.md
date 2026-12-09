@@ -125,3 +125,6 @@ under `apps/`. Enforced by `tests/test_architecture.py`.
   addresses and phone numbers and scrubs the IP address and fingerprint from its audit events (the events
   stay, without identifying anyone), then records `account.erased`. Operators can do the same in Django
   Admin. An account of another application is always reported as not found.
+- Messaging (RabbitMQ): Celery publishes tasks to RabbitMQ (`amqp://`), Redis is kept for rate limits, caching and task results. The compose
+  files set `CELERY_BROKER_URL` for web, worker and beat themselves. Kombu is pinned to 5.7 or newer for RabbitMQ 4.3 and later. Kafka is a
+  possible future extension and nothing depends on it.

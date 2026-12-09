@@ -16,6 +16,8 @@ x-app: &app
       condition: service_healthy
     redis:
       condition: service_healthy
+    rabbitmq:
+      condition: service_healthy
 
 services:
   caddy:
@@ -44,6 +46,7 @@ services:
     <<: *app
     environment:
       DOMAIN: ${DOMAIN:?set DOMAIN}
+      CELERY_BROKER_URL: "amqp://${RABBITMQ_USER:?set RABBITMQ_USER}:${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD}@rabbitmq:5672//"
     healthcheck:
       test: ["CMD", "python", "-c", "import os, urllib.request as u; u.urlopen(u.Request('http://localhost:8000/health/', headers={'X-Forwarded-Proto': 'https', 'Host': os.environ['DOMAIN']}), timeout=3)"]
       interval: 10s
@@ -59,6 +62,8 @@ services:
   worker:
     <<: *app
     command: celery -A config worker --loglevel=info
+    environment:
+      CELERY_BROKER_URL: "amqp://${RABBITMQ_USER:?set RABBITMQ_USER}:${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD}@rabbitmq:5672//"
     healthcheck:
       test: ["CMD-SHELL", "celery -A config inspect ping -d celery@$$HOSTNAME --timeout 5"]
       interval: 30s
@@ -74,11 +79,35 @@ services:
   beat:
     <<: *app
     command: celery -A config beat --loglevel=info --schedule /tmp/celerybeat-schedule
+    environment:
+      CELERY_BROKER_URL: "amqp://${RABBITMQ_USER:?set RABBITMQ_USER}:${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD}@rabbitmq:5672//"
     deploy:
       resources:
         limits:
           cpus: "0.25"
           memory: 192M
+
+  rabbitmq:
+    image: rabbitmq:4.4-alpine
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?set RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+    logging: *logging
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 768M
 
   postgres:
     image: postgres:17-alpine
@@ -146,6 +175,7 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  rabbitmq_data:
   caddy_data:
   caddy_config:
   backups:
