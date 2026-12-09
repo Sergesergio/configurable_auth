@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """Post-processing of the OpenAPI schema that Swagger UI shows.
 
 It keeps the documentation organised and complete without touching a single view: operations are grouped
