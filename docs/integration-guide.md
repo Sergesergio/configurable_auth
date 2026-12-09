@@ -269,3 +269,17 @@ The answer is `201` with the tenant `id`, its `slug` and its first two keys, **s
 - `POST /v1/tenants/{tenant_id}/keys` issues another key (`{"kind": "secret"}` or `{"kind": "publishable"}`), shown once.
 
 Every registration and key issue is recorded in the audit trail with the platform key as the actor.
+
+## Trying the API in Swagger UI
+
+Every endpoint is listed in Swagger UI at `/v1/docs/` of your service, grouped as Service, Sign-in, Tokens, Signed-in user, Keys, Roles and
+permissions, Account management and Tenants. Each one shows what it needs, the responses it can return (including the errors, see the
+[error reference](error-reference.md)) and a ready-to-send example.
+
+1. Press **Authorize**. Enter your API key for the key scheme, and an access token for the Bearer scheme. The browser remembers them while the
+   tab stays open.
+2. Open an endpoint, press **Try it out**, adjust the example and press **Execute**.
+3. A sign-in journey: `registration/otp` (or `login/otp`), read the code from the email, `registration/verify` (or `login/verify`), copy the
+   `access_token` from the answer into the Bearer box, then try `/v1/me` and `/v1/session`.
+
+The same description is available as an OpenAPI file at `/v1/schema/`, which you can import into Postman or use to generate a client.

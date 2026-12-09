@@ -241,3 +241,33 @@ AUTH_METHODS = [
 
 # The application whose SECRET key may register tenants (POST /v1/tenants). Empty switches it off.
 PLATFORM_APPLICATION_ID = os.environ.get("PLATFORM_APPLICATION_ID", "")
+
+# --- Swagger UI and the OpenAPI schema ---
+# Grouping, errors and examples come from config/openapi.py.
+SPECTACULAR_SETTINGS = globals().get("SPECTACULAR_SETTINGS") or {}
+SPECTACULAR_SETTINGS.setdefault("TITLE", "Configurable Auth Service")
+SPECTACULAR_SETTINGS.setdefault("VERSION", "1.0.0")
+SPECTACULAR_SETTINGS["DESCRIPTION"] = (
+    "Passwordless authentication for many isolated applications (tenants).\n\n"
+    "**Trying it out:** press **Authorize** and enter what the endpoint needs. "
+    "Browser and mobile calls use a "
+    "*publishable* API key (header `X-API-Key`). Server calls use a *secret* API key. "
+    "Calls for a signed-in user "
+    "use the access token as a *Bearer* token. "
+    "Then open an endpoint, press **Try it out** and **Execute**.\n\n"
+    "A typical journey: ask for a code (`registration/otp` or `login/otp`), "
+    "confirm it (`.../verify`), then use the "
+    "returned access token, and refresh it with `token/refresh` before it expires (10 minutes)."
+)
+SPECTACULAR_SETTINGS["POSTPROCESSING_HOOKS"] = [
+    "drf_spectacular.hooks.postprocess_schema_enums",
+    "config.openapi.polish_schema",
+]
+SPECTACULAR_SETTINGS["SWAGGER_UI_SETTINGS"] = {
+    "deepLinking": True,
+    "persistAuthorization": True,
+    "displayRequestDuration": True,
+    "filter": True,
+    "tryItOutEnabled": True,
+    "docExpansion": "list",
+}
